@@ -42,9 +42,9 @@ function getStatus() {
   return request("/status");
 }
 
-function getFixtures({ date, from, to, league, season }) {
-  if ((!date && (!from || !to)) || !league || !season) {
-    throw new Error("Para consultar partidos se requieren date o from/to, league y season.");
+function getFixtures({ date, from, to, league, season } = {}) {
+  if (!date && (!from || !to)) {
+    throw new Error("Para consultar partidos se requiere date o el rango from/to.");
   }
   return request("/fixtures", { date, from, to, league, season });
 }
