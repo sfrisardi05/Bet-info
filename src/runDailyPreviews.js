@@ -58,11 +58,17 @@ async function main() {
         fixtureId,
         competition,
         homeTeam,
-        awayTeam
+        awayTeam,
+        homeTeamId: fixture.teams?.home?.id,
+        awayTeamId: fixture.teams?.away?.id,
+        leagueId: competition.leagueId,
+        season: competition.season
       });
       console.log(`Formación: ${preview.lineup.status}`);
       if (preview.lineup.data.length) console.log(JSON.stringify(preview.lineup.data, null, 2));
       console.log(`Bajas: ${preview.injuries.status}`);
+      console.log(`Análisis: ${preview.analysis.status}`);
+      if (preview.analysis.status === "estimated") console.log(`Probabilidades: ${JSON.stringify(preview.analysis.outcomes)}`);
       if (preview.injuries.data.length) console.log(JSON.stringify(preview.injuries.data, null, 2));
       console.log(`Noticias encontradas: ${preview.portalArticles.length}`);
       for (const article of preview.portalArticles) {
@@ -80,7 +86,7 @@ async function main() {
         }
       }
       console.log("Criterio: las notas y el análisis de IA son pistas; no equivalen a confirmación oficial.");
-      publishedMatches.push({ fixtureId, competition: competition.name, home: homeTeam, away: awayTeam, date: fixture.fixture?.date || null, status: fixture.fixture?.status?.short || null, lineup: preview.lineup, injuries: preview.injuries });
+      publishedMatches.push({ fixtureId, competition: competition.name, home: homeTeam, away: awayTeam, date: fixture.fixture?.date || null, status: fixture.fixture?.status?.short || null, lineup: preview.lineup, injuries: preview.injuries, analysis: preview.analysis });
     } catch (error) {
       console.log(`No se pudo completar la previa: ${error.message}`);
     }
