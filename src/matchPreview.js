@@ -7,7 +7,7 @@ function collectResearchFacts(articles){
  const allowed=["recent_result","standings","head_to_head","home_away"];
  for(const article of articles||[]){
   if(article.analysisStatus!=="analyzed")continue;
-  let domain="";try{domain=new URL(article.evidenceSource?.url||article.articleUrl||article.url).hostname.replace(/^www\\./,"");}catch{}
+  let domain="";try{domain=new URL(article.evidenceSource?.url||article.articleUrl||article.url).hostname.replace(/^www\./,"");}catch{}
   for(const claim of article.claims||[]){
    if(!allowed.includes(claim.claimType)||!claim.summary||!claim.evidenceQuote)continue;
    const team=String(claim.team||"").trim(),factKey=String(claim.factKey||"").trim(),value=String(claim.value||"").trim();
