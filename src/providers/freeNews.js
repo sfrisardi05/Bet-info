@@ -89,7 +89,7 @@ async function searchLineupNews(competition, homeTeam, awayTeam, { limit = 8 } =
   }
 
   const teams = '"' + homeTeam + '" "' + awayTeam + '"';
-  const terms = '("posible formación" OR "probable lineup" OR alineación OR alineaciones OR "team news" OR lesionados OR bajas OR injury)';
+  const terms = '(noticias OR previa OR declaraciones OR convocatoria OR titulares OR "team news" OR "match preview" OR lesionados OR bajas OR injury OR alineación OR alineaciones)';
   const query = teams + " " + terms + " (" + source.domains + ")";
   const result = await searchQuery(query, source.label, { limit });
   return {
