@@ -1,0 +1,90 @@
+const { getFixtures } = require("./providers/apiFootball");
+const { buildMatchPreview } = require("./matchPreview");
+const competitions = require("./competitions");
+
+function buenosAiresDate() {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Argentina/Buenos_Aires",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  return `${values.year}-${values.month}-${values.day}`;
+}
+
+async function main() {
+  const date = process.env.MATCH_DATE || buenosAiresDate();
+  const maxMatches = Math.max(1, Math.min(Number(process.env.MAX_MATCHES || 3), 5));
+  console.log(`Bet-info | Previas automáticas | ${date} (hora Argentina)`);
+
+  const result = await getFixtures({
+    date,
+    timezone: "America/Argentina/Buenos_Aires"
+  });
+  const supported = new Map(competitions.map(item => [item.leagueId, item]));
+  const fixtures = result.data
+    .filter(item => supported.has(item.league?.id))
+    .sort((a, b) => String(a.fixture?.date).localeCompare(String(b.fixture?.date)));
+
+  console.log(`Partidos encontrados en competiciones configuradas: ${fixtures.length}`);
+  if (!fixtures.length) {
+    console.log("No hay partidos de las competiciones configuradas para esta fecha. No se generan datos ficticios.");
+    return;
+  }
+
+  const selected = fixtures.slice(0, maxMatches);
+  if (fixtures.length > selected.length) {
+    console.log(`Se procesarán ${selected.length} de ${fixtures.length} partidos para cuidar la cuota gratuita.`);
+  }
+
+  for (const fixture of selected) {
+    const competition = supported.get(fixture.league.id);
+    const homeTeam = fixture.teams?.home?.name || "Local por definir";
+    const awayTeam = fixture.teams?.away?.name || "Visitante por definir";
+    const fixtureId = fixture.fixture?.id;
+    if (!fixtureId) {
+      console.log(`Se omite ${homeTeam} vs ${awayTeam}: API-Football no devolvió ID.`);
+      continue;
+    }
+
+    console.log("\n" + "=".repeat(68));
+    console.log(`${competition.name} | ${homeTeam} vs ${awayTeam}`);
+    console.log(`ID ${fixtureId} | ${fixture.fixture?.date || "Horario no disponible"}`);
+    try {
+      const preview = await buildMatchPreview({
+        fixtureId,
+        competition,
+        homeTeam,
+        awayTeam
+      });
+      console.log(`Formación: ${preview.lineup.status}`);
+      if (preview.lineup.data.length) console.log(JSON.stringify(preview.lineup.data, null, 2));
+      console.log(`Bajas: ${preview.injuries.status}`);
+      if (preview.injuries.data.length) console.log(JSON.stringify(preview.injuries.data, null, 2));
+      console.log(`Noticias encontradas: ${preview.portalArticles.length}`);
+      for (const article of preview.portalArticles) {
+        console.log(`- ${article.title} | ${article.source || "Medio no identificado"} | ${article.publishedAt || "Fecha no disponible"}`);
+        console.log(`  ${article.url}`);
+      }
+      console.log(`Análisis IA: ${preview.aiAnalysisStatus}`);
+      for (const article of preview.analyzedPortalArticles) {
+        console.log(`  Artículo: ${article.title || article.url} [${article.analysisStatus}]`);
+        if (article.analysisError) console.log("  Aviso: " + article.analysisError);
+        for (const claim of article.claims || []) {
+          console.log(`  - ${claim.claimType}: ${claim.summary}`);
+          if (claim.evidenceQuote) console.log(`    Evidencia textual: “${claim.evidenceQuote}”`);
+          console.log(`    Fuente: ${article.evidenceSource?.url || article.url}`);
+        }
+      }
+      console.log("Criterio: las notas y el análisis de IA son pistas; no equivalen a confirmación oficial.");
+    } catch (error) {
+      console.log(`No se pudo completar la previa: ${error.message}`);
+    }
+  }
+}
+
+main().catch(error => {
+  console.error("Error al buscar partidos:", error.message);
+  process.exitCode = 1;
+});
