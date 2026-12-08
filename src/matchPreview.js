@@ -45,9 +45,9 @@ async function buildMatchPreview({
     },
     portalArticles: portalNews.items || [],
     analyzedPortalArticles: aiArticles,
-    aiAnalysisStatus: process.env.GROQ_API_KEY
-      ? (aiArticles.some(item => item.analysisStatus === "analyzed") ? "completed" : "unavailable")
-      : "not_configured",
+    aiAnalysisStatus: aiArticles.some(item => item.analysisStatus === "analyzed")
+      ? "completed"
+      : (process.env.GROQ_API_KEY ? "unavailable" : "not_configured"),
     portalSource: portalNews.source,
     portalError: portalNews.error,
     warning: "Los artículos de portales son pistas para investigar. No confirman por sí solos titulares ni lesiones; cada dato debe verificarse y etiquetarse antes de publicarse."
