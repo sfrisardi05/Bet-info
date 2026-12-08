@@ -3,19 +3,19 @@ const BASE = "https://news.google.com/rss/search";
 const SOURCES = {
   128: {
     label: "Portales argentinos (TyC Sports y Olé)",
-    query: '("Liga Profesional" OR "fútbol argentino") (fixture OR fecha OR partidos OR bajas OR lesionados OR formación) (site:tycsports.com OR site:ole.com.ar)'
+    domains: "site:tycsports.com OR site:ole.com.ar"
   },
   39: {
     label: "Portales Premier League (BBC Sport, ESPN y Sky Sports)",
-    query: '(Premier League) (fixtures OR team news OR injury OR lineup) (site:bbc.com/sport OR site:espn.com OR site:skysports.com)'
+    domains: "site:bbc.com/sport OR site:espn.com OR site:skysports.com"
   },
   140: {
     label: "Portales LaLiga (AS, Marca y ESPN)",
-    query: '(LaLiga OR Liga española) (partidos OR lesionados OR alineaciones OR bajas) (site:as.com OR site:marca.com OR site:espn.com)'
+    domains: "site:as.com OR site:marca.com OR site:espn.com"
   },
   2: {
     label: "Portales UEFA Champions League (UEFA, BBC Sport y ESPN)",
-    query: '("Champions League") (fixtures OR team news OR injury OR lineup OR partidos) (site:uefa.com OR site:bbc.com/sport OR site:espn.com)'
+    domains: "site:uefa.com OR site:bbc.com/sport OR site:espn.com"
   }
 };
 
@@ -35,12 +35,24 @@ function tag(item, name) {
   return match ? decodeXml(match[1]) : "";
 }
 
-async function searchFreePortals(competition, { limit = 5 } = {}) {
-  const source = SOURCES[competition.leagueId];
-  if (!source) return { source: "Portales gratuitos", items: [], error: "No hay búsqueda configurada para esta competición." };
+function parseRss(xml, limit) {
+  return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)]
+    .slice(0, limit)
+    .map(match => {
+      const item = match[1];
+      return {
+        title: tag(item, "title"),
+        url: tag(item, "link"),
+        publishedAt: tag(item, "pubDate"),
+        source: tag(item, "source")
+      };
+    })
+    .filter(item => item.title && item.url);
+}
 
+async function searchQuery(query, sourceLabel, { limit = 5 } = {}) {
   const url = new URL(BASE);
-  url.searchParams.set("q", source.query);
+  url.searchParams.set("q", query);
   url.searchParams.set("hl", "es-419");
   url.searchParams.set("gl", "AR");
   url.searchParams.set("ceid", "AR:es-419");
@@ -51,24 +63,40 @@ async function searchFreePortals(competition, { limit = 5 } = {}) {
       signal: AbortSignal.timeout(12000)
     });
     if (!response.ok) throw new Error("RSS respondió HTTP " + response.status);
-    const xml = await response.text();
-    const items = [...xml.matchAll(/<item>([\\s\\S]*?)<\\/item>/gi)]
-      .slice(0, limit)
-      .map(match => {
-        const item = match[1];
-        return {
-          title: tag(item, "title"),
-          url: tag(item, "link"),
-          publishedAt: tag(item, "pubDate"),
-          source: tag(item, "source")
-        };
-      })
-      .filter(item => item.title && item.url);
-
-    return { source: source.label + " vía Google News RSS", items, error: null };
+    const items = parseRss(await response.text(), limit);
+    return { source: sourceLabel + " vía Google News RSS", items, error: null };
   } catch (error) {
-    return { source: source.label, items: [], error: error.message };
+    return { source: sourceLabel, items: [], error: error.message };
   }
 }
 
-module.exports = { searchFreePortals };
+async function searchFreePortals(competition, { limit = 5 } = {}) {
+  const source = SOURCES[competition.leagueId];
+  if (!source) return { source: "Portales gratuitos", items: [], error: "No hay búsqueda configurada para esta competición." };
+  const terms = competition.leagueId === 128
+    ? '"Liga Profesional" OR "fútbol argentino"'
+    : competition.leagueId === 140 ? "LaLiga OR Liga española"
+    : competition.leagueId === 2 ? '"Champions League"' : '"Premier League"';
+  const query = "(" + terms + ") (fixture OR fecha OR partidos OR bajas OR lesionados OR formación OR lineup OR injury) (" + source.domains + ")";
+  return searchQuery(query, source.label, { limit });
+}
+
+async function searchLineupNews(competition, homeTeam, awayTeam, { limit = 8 } = {}) {
+  const source = SOURCES[competition.leagueId];
+  if (!source) return { source: "Portales gratuitos", items: [], error: "No hay búsqueda configurada para esta competición." };
+  if (!homeTeam || !awayTeam) {
+    return { source: source.label, items: [], error: "Se necesitan los dos equipos para buscar información del partido." };
+  }
+
+  const teams = '"' + homeTeam + '" "' + awayTeam + '"';
+  const terms = '("posible formación" OR "probable lineup" OR alineación OR alineaciones OR "team news" OR lesionados OR bajas OR injury)';
+  const query = teams + " " + terms + " (" + source.domains + ")";
+  const result = await searchQuery(query, source.label, { limit });
+  return {
+    ...result,
+    match: { home: homeTeam, away: awayTeam },
+    note: "Los resultados son artículos candidatos para revisar; por sí solos no confirman titulares, bajas ni formaciones."
+  };
+}
+
+module.exports = { searchFreePortals, searchLineupNews, parseRss };
