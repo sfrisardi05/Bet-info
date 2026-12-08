@@ -115,11 +115,15 @@ test("requests recent overall team form without restricting it to the cup compet
         calls.push(args);
         return { data: [] };
       },
+      getHeadToHead: async args => { calls.push({ h2h: args }); return { data: [] }; },
+      getStandings: async args => { calls.push({ standings: args }); return { data: [] }; },
       searchLineupNews: async () => ({ items: [] })
     }
   });
-  assert.equal(calls.length, 2);
+  assert.equal(calls.length, 4);
   assert.deepEqual(calls[0], { team: 10, last: 5 });
   assert.deepEqual(calls[1], { team: 20, last: 5 });
+  assert.deepEqual(calls[2], { h2h: { home: 10, away: 20, last: 5 } });
+  assert.deepEqual(calls[3], { standings: { league: 2, season: 2026 } });
   assert.equal(result.analysis.status, "insufficient_data");
 });
