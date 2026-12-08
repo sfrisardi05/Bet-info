@@ -1,0 +1,34 @@
+name: Bet-info daily match previews
+
+on:
+  workflow_dispatch:
+    inputs:
+      match_date:
+        description: "Fecha opcional (AAAA-MM-DD). Vacío = hoy en Argentina."
+        required: false
+        type: string
+      max_matches:
+        description: "Máximo de previas para cuidar la cuota gratuita (1 a 5)"
+        required: false
+        default: "3"
+        type: string
+  schedule:
+    - cron: "0 12 * * *"
+
+jobs:
+  daily-previews:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Discover fixtures and generate previews
+        run: npm run preview:daily
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          MATCH_DATE: ${{ inputs.match_date }}
+          MAX_MATCHES: ${{ inputs.max_matches || '3' }}
