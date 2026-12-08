@@ -20,12 +20,12 @@ async function buildMatchPreview({
   const searchNews = providers.searchLineupNews || searchLineupNews;
   const analyzeArticles = providers.analyzeNewsArticles || analyzeNewsArticles;
 
-  const recentAvailable = Boolean(homeTeamId && awayTeamId && season);
+  const recentAvailable = Boolean(homeTeamId && awayTeamId);
   const [lineupResult, injuryResult, homeRecentResult, awayRecentResult] = await Promise.allSettled([
     getLineups({ fixture: fixtureId }),
     getInjuries({ fixture: fixtureId }),
-    recentAvailable ? getRecentFixtures({ team: homeTeamId, season, last: 5 }) : Promise.resolve({ data: [] }),
-    recentAvailable ? getRecentFixtures({ team: awayTeamId, season, last: 5 }) : Promise.resolve({ data: [] })
+    recentAvailable ? getRecentFixtures({ team: homeTeamId, last: 5 }) : Promise.resolve({ data: [] }),
+    recentAvailable ? getRecentFixtures({ team: awayTeamId, last: 5 }) : Promise.resolve({ data: [] })
   ]);
 
   const lineups = lineupResult.status === "fulfilled" ? lineupResult.value.data : [];
