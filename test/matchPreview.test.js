@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { buildMatchPreview } = require("../src/matchPreview");
 
-test("uses API lineup and injury data when available without portal fallback", async () => {
+test("uses API lineup and injury data and still checks free portals", async () => {
   let portalCalled = false;
   const result = await buildMatchPreview({
     fixtureId: 123,
@@ -21,7 +21,7 @@ test("uses API lineup and injury data when available without portal fallback", a
 
   assert.equal(result.lineup.status, "available_from_api");
   assert.equal(result.injuries.status, "available_from_api");
-  assert.equal(portalCalled, false);
+  assert.equal(portalCalled, true);
 });
 
 test("searches free portals when API has no lineup or injury data", async () => {
