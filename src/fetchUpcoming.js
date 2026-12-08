@@ -1,4 +1,5 @@
 const { getFixtures } = require("./providers/apiFootball");
+const { searchFreePortals } = require("./providers/freeNews");
 const competitions = require("./competitions");
 
 function buenosAiresDate() {
@@ -33,9 +34,10 @@ async function main() {
   const byLeague = new Map(competitions.map(item => [item.leagueId, []]));
 
   console.log(`Partidos entre ${dates[0]} y ${dates[dates.length - 1]} (hora de Argentina)`);
-  console.log("Consulta por fecha para evitar pedir temporadas restringidas.\n");
+  console.log("API-Football primero; portales gratuitos como respaldo cuando falten datos.\n");
 
   let successfulDates = 0;
+  let planDateLimitReached = false;
   for (const date of dates) {
     try {
       const result = await getFixtures({ date });
@@ -45,7 +47,12 @@ async function main() {
         if (byLeague.has(leagueId)) byLeague.get(leagueId).push(formatFixture(fixture));
       }
     } catch (error) {
-      console.error(`Fecha ${date}: ERROR: ${error.message}`);
+      console.error(`Fecha ${date}: ${error.message}`);
+      if (error.message.includes("Free plans do not have access to this date")) {
+        planDateLimitReached = true;
+        console.log("Límite de fechas del plan gratuito detectado; se detienen las consultas para no gastar solicitudes innecesarias.\n");
+        break;
+      }
     }
   }
 
@@ -53,19 +60,36 @@ async function main() {
     const fixtures = byLeague.get(competition.leagueId).sort((a, b) =>
       String(a.date).localeCompare(String(b.date))
     );
-    console.log(`## ${competition.name} — ${fixtures.length} partidos`);
-    if (fixtures.length === 0) {
-      console.log("No se encontraron partidos en las fechas consultadas.");
-    } else {
+    console.log(`## ${competition.name} — ${fixtures.length} partidos desde API-Football`);
+    if (fixtures.length > 0) {
       for (const fixture of fixtures) {
         console.log(`- ${fixture.date} | ${fixture.home} vs ${fixture.away} | ${fixture.status}`);
+      }
+    } else {
+      console.log("La API no aportó partidos para esta competición. Buscando noticias y datos contextuales en portales gratuitos...");
+      const fallback = await searchFreePortals(competition, { limit: 5 });
+      console.log(`Respaldo: ${fallback.source}`);
+      if (fallback.error) {
+        console.log(`No se pudo consultar el portal: ${fallback.error}`);
+      } else if (fallback.items.length === 0) {
+        console.log("No se encontraron notas. Partido/fixture: sin confirmar; no se inventan datos.");
+      } else {
+        for (const item of fallback.items) {
+          console.log(`- ${item.title}`);
+          console.log(`  Medio: ${item.source || "No identificado"} | Publicado: ${item.publishedAt || "fecha no disponible"}`);
+          console.log(`  Fuente: ${item.url}`);
+        }
       }
     }
     console.log("");
   }
 
-  console.log(`Consultas por fecha exitosas: ${successfulDates}/${dates.length}. Consumo máximo: ${dates.length} solicitudes.`);
-  if (successfulDates === 0) process.exitCode = 1;
+  console.log(`Consultas API exitosas: ${successfulDates}. Límite de fechas detectado: ${planDateLimitReached ? "sí" : "no"}.\n`);
+  console.log("Importante: los titulares de portales son contexto/noticias, no sustituyen un fixture oficial ni confirman por sí solos una formación o una baja.");
+  if (successfulDates === 0 && !planDateLimitReached) process.exitCode = 1;
 }
 
-main();
+main().catch(error => {
+  console.error("Error general:", error.message);
+  process.exitCode = 1;
+});
