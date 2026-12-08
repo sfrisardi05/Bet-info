@@ -1,0 +1,13 @@
+{
+  "name": "bet-info",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Football match information and source verification prototype",
+  "scripts": {
+    "test": "node --test",
+    "demo": "node src/demo.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
