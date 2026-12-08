@@ -1,28 +1,44 @@
 const apiFootball = require("./providers/apiFootball");
 const { searchLineupNews } = require("./providers/freeNews");
 const { analyzeNewsArticles } = require("./ai/analyzeArticles");
+const { buildMatchAnalysis } = require("./analysis/matchAnalysis");
 
 async function buildMatchPreview({
   fixtureId,
   competition,
   homeTeam,
   awayTeam,
+  homeTeamId,
+  awayTeamId,
+  leagueId,
+  season,
   providers = {}
 }) {
   const getLineups = providers.getLineups || apiFootball.getLineups;
   const getInjuries = providers.getInjuries || apiFootball.getInjuries;
+  const getRecentFixtures = providers.getRecentFixtures || apiFootball.getRecentFixtures;
   const searchNews = providers.searchLineupNews || searchLineupNews;
   const analyzeArticles = providers.analyzeNewsArticles || analyzeNewsArticles;
 
-  const [lineupResult, injuryResult] = await Promise.allSettled([
+  const recentAvailable = Boolean(homeTeamId && awayTeamId && leagueId && season);
+  const [lineupResult, injuryResult, homeRecentResult, awayRecentResult] = await Promise.allSettled([
     getLineups({ fixture: fixtureId }),
-    getInjuries({ fixture: fixtureId })
+    getInjuries({ fixture: fixtureId }),
+    recentAvailable ? getRecentFixtures({ team: homeTeamId, league: leagueId, season, last: 5 }) : Promise.resolve({ data: [] }),
+    recentAvailable ? getRecentFixtures({ team: awayTeamId, league: leagueId, season, last: 5 }) : Promise.resolve({ data: [] })
   ]);
 
   const lineups = lineupResult.status === "fulfilled" ? lineupResult.value.data : [];
   const injuries = injuryResult.status === "fulfilled" ? injuryResult.value.data : [];
   const missingLineup = !lineups || lineups.length === 0;
   const missingInjuries = !injuries || injuries.length === 0;
+  const homeRecent = homeRecentResult.status === "fulfilled" ? homeRecentResult.value.data : [];
+  const awayRecent = awayRecentResult.status === "fulfilled" ? awayRecentResult.value.data : [];
+  const analysis = recentAvailable
+    ? buildMatchAnalysis(homeRecent, awayRecent, homeTeamId, awayTeamId)
+    : { status: "unavailable", note: "No se recibieron los identificadores de ambos equipos para consultar su forma reciente." };
+  if (homeRecentResult.status === "rejected") analysis.homeError = homeRecentResult.reason.message;
+  if (awayRecentResult.status === "rejected") analysis.awayError = awayRecentResult.reason.message;
 
   // Las noticias se buscan siempre: no dependen de que falten datos de la API.
   const portalNews = await searchNews(competition, homeTeam, awayTeam, { limit: 8 });
@@ -33,6 +49,7 @@ async function buildMatchPreview({
 
   return {
     match: { fixtureId, homeTeam, awayTeam },
+    analysis,
     lineup: {
       status: missingLineup ? "not_confirmed_by_api" : "available_from_api",
       source: missingLineup ? null : "API-Football",
