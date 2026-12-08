@@ -95,3 +95,31 @@ test("sends portal articles to the AI analyzer and preserves its output", async 
   assert.equal(result.analyzedPortalArticles[0].claims[0].player, "Jugador A");
   assert.equal(result.aiAnalysisStatus, "completed");
 });
+
+
+test("requests recent overall team form without restricting it to the cup competition", async () => {
+  const calls = [];
+  const result = await buildMatchPreview({
+    fixtureId: 654,
+    competition: { leagueId: 2 },
+    homeTeam: "Team A",
+    awayTeam: "Team B",
+    homeTeamId: 10,
+    awayTeamId: 20,
+    leagueId: 2,
+    season: 2026,
+    providers: {
+      getLineups: async () => ({ data: [] }),
+      getInjuries: async () => ({ data: [] }),
+      getRecentFixtures: async args => {
+        calls.push(args);
+        return { data: [] };
+      },
+      searchLineupNews: async () => ({ items: [] })
+    }
+  });
+  assert.equal(calls.length, 2);
+  assert.deepEqual(calls[0], { team: 10, season: 2026, last: 5 });
+  assert.deepEqual(calls[1], { team: 20, season: 2026, last: 5 });
+  assert.equal(result.analysis.status, "insufficient_data");
+});
