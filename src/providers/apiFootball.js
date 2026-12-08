@@ -38,6 +38,10 @@ async function request(endpoint, params = {}) {
   };
 }
 
+function getStatus() {
+  return request("/status");
+}
+
 function getFixtures({ date, league, season }) {
   if (!date || !league || !season) {
     throw new Error("Para consultar partidos se requieren date, league y season.");
@@ -55,4 +59,4 @@ function getLineups({ fixture }) {
   return request("/fixtures/lineups", { fixture });
 }
 
-module.exports = { getFixtures, getInjuries, getLineups };
+module.exports = { getStatus, getFixtures, getInjuries, getLineups };
