@@ -68,6 +68,7 @@ async function main() {
       if (preview.lineup.data.length) console.log(JSON.stringify(preview.lineup.data, null, 2));
       console.log(`Bajas: ${preview.injuries.status}`);
       console.log(`Análisis: ${preview.analysis.status}`);
+      if (preview.analysis.status !== "estimated") console.log(`Datos modelo | forma local: ${preview.analysis.homeRecent?.matches ?? 0} | forma visitante: ${preview.analysis.awayRecent?.matches ?? 0} | H2H: ${preview.analysis.headToHead?.matches ?? 0} | tabla local: ${Boolean(preview.analysis.homeStanding)} | tabla visitante: ${Boolean(preview.analysis.awayStanding)} | errores: ${[preview.analysis.homeError, preview.analysis.awayError, preview.analysis.headToHeadError, preview.analysis.standingsError].filter(Boolean).join(" || ") || "sin error informado"}`);
       if (preview.analysis.status === "estimated") console.log(`Probabilidades: ${JSON.stringify(preview.analysis.outcomes)} | Confianza: ${preview.analysis.confidence} | Fuentes: ${(preview.analysis.sources || []).join(", ")}`);
       if (preview.injuries.data.length) console.log(JSON.stringify(preview.injuries.data, null, 2));
       console.log(`Noticias encontradas: ${preview.portalArticles.length}`);
