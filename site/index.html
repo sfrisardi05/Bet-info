@@ -24,7 +24,7 @@ function injuriesView(m){
 }
 function analysisView(m){
  const a=m.analysis||{};
- if(a.status!=="estimated")return '<span class="tag">Análisis no disponible: '+esc(a.note||'Faltan datos')+'</span>';
+ if(a.status==="limited")return '<div class="analysis-box"><span class="tag">Lectura limitada · Confianza muy baja</span><p>'+esc(a.scenario||a.note||"Información insuficiente para una conclusión.")+'</p><h2>Qué falta para afinarla</h2><ul>'+arr(a.limitations).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><p class="small">'+esc(a.method||"Lectura contextual")+'</p></div>'; if(a.status!=="estimated")return '<span class="tag">Análisis no disponible: '+esc(a.note||'Faltan datos')+'</span>';
  const recent=(label,x)=>'<div class="analysis-box"><b>'+esc(label)+'</b><div class="small">Últimos '+esc(x.matches)+' partidos · Forma: '+esc(x.form||'—')+'</div><div>Goles a favor: <b>'+esc(x.goalsFor??'—')+'</b></div><div>Goles en contra: <b>'+esc(x.goalsAgainst??'—')+'</b></div><div class="small">'+esc(x.wins)+' G · '+esc(x.draws)+' E · '+esc(x.losses)+' P</div></div>';
  const standing=(label,x)=>x?'<div class="analysis-box"><b>'+esc(label)+' · Tabla</b><div>Posición: <b>'+esc(x.position??'—')+'</b> · Puntos: <b>'+esc(x.points??'—')+'</b></div><div>DG: '+esc(x.goalDifference??'—')+' · PJ: '+esc(x.played??'—')+'</div></div>':'';
  const h=a.headToHead||{},h2h=h.matches?'<div class="analysis-box"><b>Historial directo (últimos '+esc(h.matches)+')</b><div>'+esc(m.home)+': '+esc(h.homeWins)+' victorias · '+esc(h.draws)+' empates · '+esc(h.awayWins)+' de '+esc(m.away)+'</div><div>Goles por partido: '+esc(h.homeGoals)+' – '+esc(h.awayGoals)+'</div></div>':'<span class="tag">Sin historial directo disponible</span>';
