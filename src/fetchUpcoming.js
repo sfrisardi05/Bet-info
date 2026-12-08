@@ -23,46 +23,49 @@ function formatFixture(fixture) {
     date: fixture.fixture?.date ?? null,
     status: fixture.fixture?.status?.short ?? null,
     home: fixture.teams?.home?.name ?? "Por definir",
-    away: fixture.teams?.away?.name ?? "Por definir",
-    venue: fixture.fixture?.venue?.name ?? null,
-    fixtureId: fixture.fixture?.id ?? null
+    away: fixture.teams?.away?.name ?? "Por definir"
   };
 }
 
 async function main() {
-  const from = buenosAiresDate();
-  const to = addDays(from, 7);
-  console.log(`Partidos entre ${from} y ${to} (hora de Argentina)\n`);
+  const start = buenosAiresDate();
+  const dates = Array.from({ length: 7 }, (_, index) => addDays(start, index));
+  const byLeague = new Map(competitions.map(item => [item.leagueId, []]));
 
-  let successes = 0;
-  for (const competition of competitions) {
+  console.log(`Partidos entre ${dates[0]} y ${dates[dates.length - 1]} (hora de Argentina)`);
+  console.log("Consulta por fecha para evitar pedir temporadas restringidas.\n");
+
+  let successfulDates = 0;
+  for (const date of dates) {
     try {
-      const result = await getFixtures({
-        from,
-        to,
-        league: competition.leagueId,
-        season: competition.season
-      });
-      successes += 1;
-      const fixtures = result.data.map(formatFixture).sort((a, b) =>
-        String(a.date).localeCompare(String(b.date))
-      );
-      console.log(`## ${competition.name} — ${fixtures.length} partidos`);
-      if (fixtures.length === 0) {
-        console.log("La API no devolvió partidos para este período.");
-      } else {
-        for (const fixture of fixtures) {
-          console.log(`- ${fixture.date} | ${fixture.home} vs ${fixture.away} | ${fixture.status}`);
-        }
+      const result = await getFixtures({ date });
+      successfulDates += 1;
+      for (const fixture of result.data) {
+        const leagueId = fixture.league?.id;
+        if (byLeague.has(leagueId)) byLeague.get(leagueId).push(formatFixture(fixture));
       }
-      console.log("");
     } catch (error) {
-      console.error(`## ${competition.name} — ERROR: ${error.message}\n`);
+      console.error(`Fecha ${date}: ERROR: ${error.message}`);
     }
   }
 
-  console.log(`Consulta terminada: ${successes}/${competitions.length} competiciones consultadas correctamente.`);
-  if (successes === 0) process.exitCode = 1;
+  for (const competition of competitions) {
+    const fixtures = byLeague.get(competition.leagueId).sort((a, b) =>
+      String(a.date).localeCompare(String(b.date))
+    );
+    console.log(`## ${competition.name} — ${fixtures.length} partidos`);
+    if (fixtures.length === 0) {
+      console.log("No se encontraron partidos en las fechas consultadas.");
+    } else {
+      for (const fixture of fixtures) {
+        console.log(`- ${fixture.date} | ${fixture.home} vs ${fixture.away} | ${fixture.status}`);
+      }
+    }
+    console.log("");
+  }
+
+  console.log(`Consultas por fecha exitosas: ${successfulDates}/${dates.length}. Consumo máximo: ${dates.length} solicitudes.`);
+  if (successfulDates === 0) process.exitCode = 1;
 }
 
 main();
