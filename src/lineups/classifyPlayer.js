@@ -5,7 +5,7 @@ const MAX_AGE_HOURS = 48;
 function classifyLineupPlayer({ player, evidence = [], now = new Date() }) {
   const usable = evidence.filter(item => {
     if (!item || typeof item.sourceName !== "string" || !item.sourceName.trim()) return false;
-    if (typeof item.url !== "string" || !/^https?:\\/\\//i.test(item.url)) return false;
+    if (typeof item.url !== "string" || !/^https?:\/\//i.test(item.url)) return false;
     if (typeof item.saysStarter !== "boolean") return false;
     if (!OFFICIAL_TYPES.has(item.sourceType) && !MEDIA_TYPES.has(item.sourceType)) return false;
     const date = Date.parse(item.publishedAt || item.checkedAt || "");
