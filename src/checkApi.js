@@ -3,7 +3,7 @@ const { getStatus } = require("./providers/apiFootball");
 async function main() {
   try {
     const result = await getStatus();
-    const status = result.data?.[0] ?? {};
+    const status = Array.isArray(result.data) ? (result.data[0] ?? {}) : (result.data ?? {});
     console.log("Conexión con API-Football: OK");
     console.log(JSON.stringify({
       subscription: status.subscription ?? null,
