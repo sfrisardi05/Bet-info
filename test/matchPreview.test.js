@@ -69,3 +69,29 @@ test("keeps API errors visible and does not fabricate lineup data", async () => 
   assert.equal(result.lineup.apiError, "API unavailable");
   assert.deepEqual(result.lineup.data, []);
 });
+
+test("sends portal articles to the AI analyzer and preserves its output", async () => {
+  let received = [];
+  const result = await buildMatchPreview({
+    fixtureId: 321,
+    competition: { leagueId: 39 },
+    homeTeam: "Team A",
+    awayTeam: "Team B",
+    providers: {
+      getLineups: async () => ({ data: [] }),
+      getInjuries: async () => ({ data: [] }),
+      searchLineupNews: async () => ({
+        source: "Portales",
+        items: [{ title: "Posible equipo", url: "https://www.espn.com/noticia" }]
+      }),
+      analyzeNewsArticles: async articles => {
+        received = articles;
+        return [{ analysisStatus: "analyzed", claims: [{ player: "Jugador A", claimType: "starter" }] }];
+      }
+    }
+  });
+
+  assert.equal(received.length, 1);
+  assert.equal(result.analyzedPortalArticles[0].claims[0].player, "Jugador A");
+  assert.equal(result.aiAnalysisStatus, "completed");
+});
