@@ -49,9 +49,11 @@ function getFixtures({ date, from, to, league, season, timezone } = {}) {
   return request("/fixtures", { date, from, to, league, season, timezone });
 }
 
-function getRecentFixtures({ team, league, season, last = 5 }) {
+// Para la forma reciente usamos el historial global del equipo. El filtro
+// season puede dejar afuera partidos disputados en otras competiciones.
+function getRecentFixtures({ team, last = 5 }) {
   if (!team) throw new Error("Se requiere el ID del equipo (team).");
-  return request("/fixtures", { team, league, season, last, timezone: "America/Argentina/Buenos_Aires" });
+  return request("/fixtures", { team, last, timezone: "America/Argentina/Buenos_Aires" });
 }
 
 function getInjuries({ fixture }) {
