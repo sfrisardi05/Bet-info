@@ -6,7 +6,8 @@
   "scripts": {
     "test": "node --test",
     "demo": "node src/demo.js",
-    "api:check": "node src/checkApi.js"
+    "api:check": "node src/checkApi.js",
+    "fixtures:upcoming": "node src/fetchUpcoming.js"
   },
   "engines": {
     "node": ">=20"
