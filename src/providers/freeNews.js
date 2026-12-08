@@ -89,13 +89,27 @@ async function searchLineupNews(competition, homeTeam, awayTeam, { limit = 8 } =
   }
 
   const teams = '"' + homeTeam + '" "' + awayTeam + '"';
-  const terms = '(noticias OR previa OR declaraciones OR convocatoria OR titulares OR "team news" OR "match preview" OR lesionados OR bajas OR injury OR alineación OR alineaciones)';
-  const query = teams + " " + terms + " (" + source.domains + ")";
-  const result = await searchQuery(query, source.label, { limit });
+  const lineupTerms = '(noticias OR previa OR declaraciones OR convocatoria OR titulares OR "team news" OR "match preview" OR lesionados OR bajas OR injury OR alineación OR alineaciones)';
+  const researchQueries = [
+    { category: "recent_form", query: '"' + homeTeam + '" (últimos partidos OR resultados OR forma reciente OR racha OR rendimiento)' },
+    { category: "recent_form", query: '"' + awayTeam + '" (últimos partidos OR resultados OR forma reciente OR racha OR rendimiento)' },
+    { category: "standings", query: '(' + teams + ') (tabla OR posiciones OR clasificación OR puntos OR liga)' },
+    { category: "head_to_head", query: teams + ' (historial OR enfrentamientos OR antecedentes OR estadísticas OR previa)' }
+  ];
+  const requests = await Promise.all([
+    searchQuery(teams + " " + lineupTerms + " (" + source.domains + ")", source.label, { limit }),
+    ...researchQueries.map(item => searchQuery(item.query + " (" + source.domains + ")", source.label, { limit: 4 }).then(result => ({ ...result, category: item.category })))
+  ]);
+  const seen = new Set();
+  const items = requests.flatMap((result, index) => result.items.map(item => ({ ...item, researchCategory: index === 0 ? "team_news" : result.category })))
+    .filter(item => { if (seen.has(item.url)) return false; seen.add(item.url); return true; })
+    .slice(0, Math.max(limit, 12));
   return {
-    ...result,
+    source: source.label + " vía Google News RSS",
+    items,
+    error: requests.every(result => result.error) ? requests.map(result => result.error).join(" | ") : null,
     match: { home: homeTeam, away: awayTeam },
-    note: "Los resultados son artículos candidatos para revisar; por sí solos no confirman titulares, bajas ni formaciones."
+    note: "Se buscan también forma reciente, tabla e historial directo. Los resultados son pistas periodísticas y deben contrastarse; no se toman como estadísticas confirmadas por sí solos."
   };
 }
 
