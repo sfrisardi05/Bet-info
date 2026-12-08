@@ -39,8 +39,9 @@ test("estimates 1X2, goals and likely scores when both teams have enough data", 
   assert.equal(result.likelyScores.length, 3);
 });
 
-test("does not invent probabilities with too few recent matches", () => {
+test("uses available recent form while keeping the confidence low", () => {
   const result = buildMatchAnalysis([fixture(1, 2, 1, 0, 1)], [fixture(3, 2, 0, 1, 2)], 1, 2);
-  assert.equal(result.status, "insufficient_data");
-  assert.equal(result.outcomes, undefined);
+  assert.equal(result.status, "estimated");
+  assert.equal(result.confidence, "baja");
+  assert.equal(result.outcomes.length, 3);
 });
