@@ -42,11 +42,11 @@ function getStatus() {
   return request("/status");
 }
 
-function getFixtures({ date, from, to, league, season } = {}) {
+function getFixtures({ date, from, to, league, season, timezone } = {}) {
   if (!date && (!from || !to)) {
     throw new Error("Para consultar partidos se requiere date o el rango from/to.");
   }
-  return request("/fixtures", { date, from, to, league, season });
+  return request("/fixtures", { date, from, to, league, season, timezone });
 }
 
 function getInjuries({ fixture }) {
