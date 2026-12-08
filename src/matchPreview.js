@@ -29,6 +29,10 @@ async function buildMatchPreview({
     portalNews = await searchNews(competition, homeTeam, awayTeam, { limit: 8 });
   }
 
+  const aiArticles = portalNews.items?.length
+    ? await analyzeArticles(portalNews.items, { limit: 4 })
+    : [];
+
   return {
     match: { fixtureId, homeTeam, awayTeam },
     lineup: {
