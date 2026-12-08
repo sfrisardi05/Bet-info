@@ -5,7 +5,8 @@
   "description": "Football match information and source verification prototype",
   "scripts": {
     "test": "node --test",
-    "demo": "node src/demo.js"
+    "demo": "node src/demo.js",
+    "api:check": "node src/checkApi.js"
   },
   "engines": {
     "node": ">=20"
