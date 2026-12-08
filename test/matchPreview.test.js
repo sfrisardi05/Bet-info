@@ -125,5 +125,5 @@ test("requests recent overall team form without restricting it to the cup compet
   assert.deepEqual(calls[1], { team: 20, last: 5 });
   assert.deepEqual(calls[2], { h2h: { home: 10, away: 20, last: 5 } });
   assert.deepEqual(calls[3], { standings: { league: 2, season: 2026 } });
-  assert.equal(result.analysis.status, "insufficient_data");
+  assert.equal(result.analysis.status, "limited");
 });
