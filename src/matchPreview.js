@@ -24,10 +24,8 @@ async function buildMatchPreview({
   const missingLineup = !lineups || lineups.length === 0;
   const missingInjuries = !injuries || injuries.length === 0;
 
-  let portalNews = { source: null, items: [], error: null, note: null };
-  if (missingLineup || missingInjuries) {
-    portalNews = await searchNews(competition, homeTeam, awayTeam, { limit: 8 });
-  }
+  // Las noticias se buscan siempre: no dependen de que falten datos de la API.
+  const portalNews = await searchNews(competition, homeTeam, awayTeam, { limit: 8 });
 
   const aiArticles = portalNews.items?.length
     ? await analyzeArticles(portalNews.items, { limit: 4 })
