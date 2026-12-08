@@ -8,18 +8,18 @@ const root=document.getElementById("matches"),esc=v=>String(v??"").replace(/[&<>
 const arr=v=>Array.isArray(v)?v:[];
 function lineupView(m){
  const teams=arr(m.lineup?.data);
- if(!teams.length)return '<span class="tag">Formación no confirmada por API</span>';
+ if(!teams.length)return "";
  return '<div class="lineups">'+teams.map(t=>{
   const players=arr(t.startXI).map(x=>x.player||x).filter(p=>p.name);
   const bench=arr(t.substitutes).map(x=>x.player||x).filter(p=>p.name);
   const list=players.map(p=>'<li><span class="number">'+esc(p.number??'—')+'</span>'+esc(p.name)+' <span class="small">('+esc(({G:'Arquero',D:'Defensor',M:'Mediocampista',F:'Delantero'}[p.pos]||p.pos||'—'))+')</span></li>').join('');
   const reserves=bench.length?'<details><summary class="small">Suplentes ('+bench.length+')</summary><ul class="players">'+bench.map(p=>'<li><span class="number">'+esc(p.number??'—')+'</span>'+esc(p.name)+'</li>').join('')+'</ul></details>':'';
-  return '<section class="team-lineup"><h3>'+esc(t.team?.name||'Equipo')+'</h3><div class="formation">'+esc(t.formation||'Esquema no informado')+(t.coach?.name?' · DT: '+esc(t.coach.name):'')+'</div><ul class="players">'+(list||'<li>Jugadores no disponibles</li>')+'</ul>'+reserves+'</section>';
+  return '<section class="team-lineup"><h3>'+esc(t.team?.name||'Equipo')+'</h3><div class="formation">'+esc(t.formation||'Esquema no informado')+(t.coach?.name?' · DT: '+esc(t.coach.name):'')+'</div><ul class="players">'+list+'</ul>'+reserves+'</section>';
  }).join('')+'</div>';
 }
 function injuriesView(m){
  const items=arr(m.injuries?.data);
- if(!items.length)return '<span class="tag">Sin bajas informadas por API</span>';
+ if(!items.length)return "";
  return items.map(x=>'<div class="absence"><b>'+esc(x.player?.name||'Jugador sin identificar')+'</b><span class="small">'+esc(x.team?.name||'Equipo no informado')+' · '+esc(x.player?.reason||x.player?.type||'Motivo no informado')+'</span></div>').join('');
 }
 function researchView(a){
@@ -29,18 +29,18 @@ function researchView(a){
 }
 function analysisView(m){
  const a=m.analysis||{};
- if(a.status==="limited")return '<div class="analysis-box"><span class="tag">Lectura limitada · Confianza muy baja</span><p>'+esc(a.scenario||a.note||"Información insuficiente para una conclusión.")+'</p><h2>Qué falta para afinarla</h2><ul>'+arr(a.limitations).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><p class="small">'+esc(a.method||"Lectura contextual")+'</p></div>'+researchView(a);
- if(a.status!=="estimated")return '<span class="tag">Análisis no disponible: '+esc(a.note||'Faltan datos')+'</span>';
- const recent=(label,x)=>'<div class="analysis-box"><b>'+esc(label)+'</b><div class="small">Últimos '+esc(x.matches)+' partidos · Forma: '+esc(x.form||'—')+'</div><div>Goles a favor: <b>'+esc(x.goalsFor??'—')+'</b></div><div>Goles en contra: <b>'+esc(x.goalsAgainst??'—')+'</b></div><div class="small">'+esc(x.wins)+' G · '+esc(x.draws)+' E · '+esc(x.losses)+' P</div></div>';
+ if(a.status==="limited")return (a.scenario?'<div class="analysis-box"><p>'+esc(a.scenario)+'</p></div>':"")+researchView(a);
+ if(a.status!=="estimated")return "";
+ const recent=(label,x)=>x?'<div class="analysis-box"><b>'+esc(label)+'</b><div class="small">Últimos '+esc(x.matches)+' partidos · Forma: '+esc(x.form||"") +'</div><div>Goles a favor: <b>'+esc(x.goalsFor)+'</b></div><div>Goles en contra: <b>'+esc(x.goalsAgainst)+'</b></div><div class="small">'+esc(x.wins)+' G · '+esc(x.draws)+' E · '+esc(x.losses)+' P</div></div>':"";
  const standing=(label,x)=>x?'<div class="analysis-box"><b>'+esc(label)+' · Tabla</b><div>Posición: <b>'+esc(x.position??'—')+'</b> · Puntos: <b>'+esc(x.points??'—')+'</b></div><div>DG: '+esc(x.goalDifference??'—')+' · PJ: '+esc(x.played??'—')+'</div></div>':'';
- const h=a.headToHead||{},h2h=h.matches?'<div class="analysis-box"><b>Historial directo (últimos '+esc(h.matches)+')</b><div>'+esc(m.home)+': '+esc(h.homeWins)+' victorias · '+esc(h.draws)+' empates · '+esc(h.awayWins)+' de '+esc(m.away)+'</div><div>Goles por partido: '+esc(h.homeGoals)+' – '+esc(h.awayGoals)+'</div></div>':'<span class="tag">Sin historial directo disponible</span>';
+ const h=a.headToHead||{},h2h=h.matches?'<div class="analysis-box"><b>Historial directo (últimos '+esc(h.matches)+')</b><div>'+esc(m.home)+': '+esc(h.homeWins)+' victorias · '+esc(h.draws)+' empates · '+esc(h.awayWins)+' de '+esc(m.away)+'</div><div>Goles por partido: '+esc(h.homeGoals)+' – '+esc(h.awayGoals)+'</div></div>':"";
  const outcomes=arr(a.outcomes).map(x=>'<div class="prob-row"><span>'+esc(x.label)+'</span><b>'+esc(x.probability)+'%</b></div>').join('');
  const scores=arr(a.likelyScores).map(x=>'<span class="tag">'+esc(x.score)+' ('+esc(x.probability)+'%)</span>').join(' ');
  return researchView(a)+'<div class="analysis-grid">'+recent(m.home,a.homeRecent)+recent(m.away,a.awayRecent)+standing(m.home,a.homeStanding)+standing(m.away,a.awayStanding)+h2h+'</div><div class="section"><h2>Probabilidades estimadas (1X2)</h2>'+outcomes+'</div><div class="section"><h2>Goles esperados por el modelo</h2><b>'+esc(a.expectedGoals.home)+' – '+esc(a.expectedGoals.away)+'</b><div class="small">Local – visitante</div></div><div class="section"><h2>Marcadores más probables</h2>'+scores+'</div><div class="section"><span class="tag">Más de 2,5 goles: '+esc(a.over25)+'%</span> <span class="tag">Ambos marcan: '+esc(a.bothTeamsToScore)+'%</span> <span class="tag">Confianza: '+esc(a.confidence||'baja')+'</span></div><p class="small">Fuentes del modelo: '+esc((a.sources||[]).join(', ')||'datos parciales')+'. '+esc(a.method)+' · '+esc(a.note)+'</p>';
 }
 function card(m){
  const dt=m.date?new Date(m.date).toLocaleString('es-AR',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Argentina/Buenos_Aires'})+' (Argentina)':'Horario no disponible';
- return '<article class="match"><div class="league">'+esc(m.competition)+'</div><div class="teams"><span>'+esc(m.home)+'</span><span class="vs">VS</span><span>'+esc(m.away)+'</span></div><div class="time">'+dt+'</div><div class="section"><h2>Alineaciones</h2>'+lineupView(m)+'</div><div class="section"><h2>Lesiones y bajas</h2>'+injuriesView(m)+'</div><div class="section"><h2>Análisis y pronóstico</h2>'+analysisView(m)+'</div><div class="small">Los portales se usan solo para contrastar datos; no se muestran como noticias.</div></article>';
+ return '<article class="match"><div class="league">'+esc(m.competition)+'</div><div class="teams"><span>'+esc(m.home)+'</span><span class="vs">VS</span><span>'+esc(m.away)+'</span></div>'+(dt?'<div class="time">'+dt+'</div>':"")+'<div class="section"><h2>Alineaciones</h2>'+lineupView(m)+'</div><div class="section"><h2>Lesiones y bajas</h2>'+injuriesView(m)+'</div><div class="section"><h2>Análisis y pronóstico</h2>'+analysisView(m)+'</div></article>';
 }
 fetch('./data.json?ts='+Date.now()).then(r=>{if(!r.ok)throw Error('Todavía no hay datos publicados.');return r.json()}).then(d=>{document.getElementById('updated').textContent='Actualizado: '+(d.generatedAt?new Date(d.generatedAt).toLocaleString('es-AR',{timeZone:'America/Argentina/Buenos_Aires'}):'—')+' · Fecha consultada: '+(d.date||'—');root.innerHTML=d.matches?.length?d.matches.map(card).join(''):'<div class="empty">No hay partidos de las competiciones configuradas para esta fecha.</div>'}).catch(e=>root.innerHTML='<div class="error">'+esc(e.message)+' La página se actualiza con la ejecución diaria.</div>');
 </script></body></html>
