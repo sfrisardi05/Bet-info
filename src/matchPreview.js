@@ -1,5 +1,6 @@
 const apiFootball = require("./providers/apiFootball");
 const { searchLineupNews } = require("./providers/freeNews");
+const { analyzeNewsArticles } = require("./ai/analyzeArticles");
 
 async function buildMatchPreview({
   fixtureId,
@@ -11,6 +12,7 @@ async function buildMatchPreview({
   const getLineups = providers.getLineups || apiFootball.getLineups;
   const getInjuries = providers.getInjuries || apiFootball.getInjuries;
   const searchNews = providers.searchLineupNews || searchLineupNews;
+  const analyzeArticles = providers.analyzeNewsArticles || analyzeNewsArticles;
 
   const [lineupResult, injuryResult] = await Promise.allSettled([
     getLineups({ fixture: fixtureId }),
@@ -42,6 +44,10 @@ async function buildMatchPreview({
       apiError: injuryResult.status === "rejected" ? injuryResult.reason.message : null
     },
     portalArticles: portalNews.items || [],
+    analyzedPortalArticles: aiArticles,
+    aiAnalysisStatus: process.env.GROQ_API_KEY
+      ? (aiArticles.some(item => item.analysisStatus === "analyzed") ? "completed" : "unavailable")
+      : "not_configured",
     portalSource: portalNews.source,
     portalError: portalNews.error,
     warning: "Los artículos de portales son pistas para investigar. No confirman por sí solos titulares ni lesiones; cada dato debe verificarse y etiquetarse antes de publicarse."
