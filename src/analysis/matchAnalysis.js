@@ -1,91 +1,29 @@
-function isFinished(fixture) {
-  return ["FT", "AET", "PEN"].includes(fixture?.fixture?.status?.short);
+function finished(x){return ["FT","AET","PEN"].includes(x?.fixture?.status?.short)}
+function recentForm(fixtures,id){
+ const games=(Array.isArray(fixtures)?fixtures:[]).filter(x=>finished(x)&&Number.isFinite(x.goals?.home)&&Number.isFinite(x.goals?.away)).sort((a,b)=>String(b.fixture?.date||"").localeCompare(String(a.fixture?.date||""))).slice(0,5);
+ let gf=0,ga=0,w=0,d=0,l=0,form=[];
+ for(const x of games){const ih=x.teams?.home?.id===id,s=ih?x.goals.home:x.goals.away,c=ih?x.goals.away:x.goals.home;gf+=s;ga+=c;if(s>c){w++;form.push("G")}else if(s===c){d++;form.push("E")}else{l++;form.push("P")}}
+ return {matches:games.length,form:form.reverse().join(" · "),goalsFor:games.length?+(gf/games.length).toFixed(2):null,goalsAgainst:games.length?+(ga/games.length).toFixed(2):null,wins:w,draws:d,losses:l};
 }
-
-function summarizeRecentFixtures(fixtures, teamId) {
-  const recent = (Array.isArray(fixtures) ? fixtures : [])
-    .filter(item => isFinished(item) && Number.isFinite(item.goals?.home) && Number.isFinite(item.goals?.away))
-    .sort((a, b) => String(b.fixture?.date || "").localeCompare(String(a.fixture?.date || "")))
-    .slice(0, 5);
-
-  if (!recent.length) return { matches: 0, form: "", goalsFor: null, goalsAgainst: null, wins: 0, draws: 0, losses: 0 };
-
-  let goalsFor = 0, goalsAgainst = 0, wins = 0, draws = 0, losses = 0;
-  const form = [];
-  for (const item of recent) {
-    const isHome = item.teams?.home?.id === teamId;
-    const scored = isHome ? item.goals.home : item.goals.away;
-    const conceded = isHome ? item.goals.away : item.goals.home;
-    goalsFor += scored;
-    goalsAgainst += conceded;
-    if (scored > conceded) { wins++; form.push("G"); }
-    else if (scored === conceded) { draws++; form.push("E"); }
-    else { losses++; form.push("P"); }
-  }
-  return {
-    matches: recent.length,
-    form: form.reverse().join(" · "),
-    goalsFor: Number((goalsFor / recent.length).toFixed(2)),
-    goalsAgainst: Number((goalsAgainst / recent.length).toFixed(2)),
-    wins, draws, losses
-  };
+function summarizeHeadToHead(fixtures,homeId,awayId){
+ const games=(Array.isArray(fixtures)?fixtures:[]).filter(x=>finished(x)&&Number.isFinite(x.goals?.home)&&Number.isFinite(x.goals?.away)&&[x.teams?.home?.id,x.teams?.away?.id].includes(homeId)&&[x.teams?.home?.id,x.teams?.away?.id].includes(awayId)).sort((a,b)=>String(b.fixture?.date||"").localeCompare(String(a.fixture?.date||""))).slice(0,5);
+ let hw=0,d=0,aw=0,hg=0,ag=0;for(const x of games){const ih=x.teams.home.id===homeId,s=ih?x.goals.home:x.goals.away,c=ih?x.goals.away:x.goals.home;hg+=s;ag+=c;if(s>c)hw++;else if(s===c)d++;else aw++}
+ return {matches:games.length,homeWins:hw,draws:d,awayWins:aw,homeGoals:games.length?+(hg/games.length).toFixed(2):null,awayGoals:games.length?+(ag/games.length).toFixed(2):null};
 }
-
-function poisson(lambda, goals) {
-  let p = Math.exp(-lambda);
-  for (let i = 1; i <= goals; i++) p *= lambda / i;
-  return p;
+function standingFor(groups,id){
+ for(const group of Array.isArray(groups)?groups:[]){const r=(Array.isArray(group)?group:[]).find(x=>x.team?.id===id);if(r){const p=r.all?.played||0;return {position:r.rank??null,points:r.points??null,goalDifference:r.goalsDiff??null,played:p,wins:r.all?.win??null,draws:r.all?.draw??null,losses:r.all?.lose??null,goalsForPerMatch:p?+(r.all.goals.for/p).toFixed(2):null,goalsAgainstPerMatch:p?+(r.all.goals.against/p).toFixed(2):null}}}return null;
 }
-
-function buildMatchAnalysis(homeFixtures, awayFixtures, homeId, awayId) {
-  const home = summarizeRecentFixtures(homeFixtures, homeId);
-  const away = summarizeRecentFixtures(awayFixtures, awayId);
-  if (home.matches < 3 || away.matches < 3) {
-    return {
-      status: "insufficient_data",
-      homeRecent: home,
-      awayRecent: away,
-      note: "Se necesitan al menos 3 partidos recientes válidos por equipo para estimar probabilidades."
-    };
-  }
-
-  const homeExpected = Math.min(3.5, Math.max(0.2, (home.goalsFor + away.goalsAgainst) / 2));
-  const awayExpected = Math.min(3.5, Math.max(0.2, (away.goalsFor + home.goalsAgainst) / 2));
-  const homeP = Array.from({ length: 7 }, (_, i) => poisson(homeExpected, i));
-  const awayP = Array.from({ length: 7 }, (_, i) => poisson(awayExpected, i));
-  let h = 0, d = 0, a = 0, over25 = 0, btts = 0;
-  for (let i = 0; i <= 6; i++) {
-    for (let j = 0; j <= 6; j++) {
-      const p = homeP[i] * awayP[j];
-      if (i > j) h += p;
-      else if (i === j) d += p;
-      else a += p;
-      if (i + j > 2) over25 += p;
-      if (i > 0 && j > 0) btts += p;
-    }
-  }
-  const round = value => Math.round(value * 100);
-  const outcomes = [
-    { label: "Victoria local", probability: round(h) },
-    { label: "Empate", probability: round(d) },
-    { label: "Victoria visitante", probability: round(a) }
-  ];
-  const scores = [];
-  for (let i = 0; i <= 5; i++) for (let j = 0; j <= 5; j++) scores.push({ score: i + "-" + j, probability: homeP[i] * awayP[j] });
-  scores.sort((x, y) => y.probability - x.probability);
-
-  return {
-    status: "estimated",
-    method: "Modelo Poisson simple basado en goles recientes (hasta 5 partidos por equipo)",
-    homeRecent: home,
-    awayRecent: away,
-    expectedGoals: { home: Number(homeExpected.toFixed(2)), away: Number(awayExpected.toFixed(2)) },
-    outcomes,
-    over25: round(over25),
-    bothTeamsToScore: round(btts),
-    likelyScores: scores.slice(0, 3).map(x => ({ score: x.score, probability: round(x.probability) })),
-    note: "Estimación orientativa: muestra corta, no incorpora cuotas, alineaciones confirmadas ni todas las variables del partido. Los porcentajes pueden no sumar exactamente 100 por redondeo."
-  };
+function poisson(l,k){let p=Math.exp(-l);for(let i=1;i<=k;i++)p*=l/i;return p}
+function buildMatchAnalysis(homeFixtures,awayFixtures,homeId,awayId,ctx={}){
+ const home=recentForm(homeFixtures,homeId),away=recentForm(awayFixtures,awayId),h2h=summarizeHeadToHead(ctx.headToHead,homeId,awayId),hs=standingFor(ctx.standings,homeId),as=standingFor(ctx.standings,awayId);
+ const avg=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:null;
+ const ha=[home.goalsFor,hs?.goalsForPerMatch,h2h.matches?h2h.homeGoals:null].filter(Number.isFinite),ad=[away.goalsAgainst,as?.goalsAgainstPerMatch].filter(Number.isFinite),aa=[away.goalsFor,as?.goalsForPerMatch,h2h.matches?h2h.awayGoals:null].filter(Number.isFinite),hd=[home.goalsAgainst,hs?.goalsAgainstPerMatch].filter(Number.isFinite);
+ const hx=avg([...ha,...ad]),ax=avg([...aa,...hd]);
+ if(hx===null||ax===null)return {status:"insufficient_data",homeRecent:home,awayRecent:away,headToHead:h2h,homeStanding:hs,awayStanding:as,note:"Todavía no hay datos suficientes de forma, tabla o historial para estimar probabilidades."};
+ const eh=Math.min(4,Math.max(.2,hx*1.08)),ea=Math.min(4,Math.max(.2,ax)),hp=Array.from({length:8},(_,i)=>poisson(eh,i)),ap=Array.from({length:8},(_,i)=>poisson(ea,i));
+ let h=0,d=0,a=0,o=0,b=0;for(let i=0;i<8;i++)for(let j=0;j<8;j++){const p=hp[i]*ap[j];if(i>j)h+=p;else if(i===j)d+=p;else a+=p;if(i+j>2)o+=p;if(i&&j)b+=p}
+ const round=v=>Math.round(v*100),scores=[];for(let i=0;i<=6;i++)for(let j=0;j<=6;j++)scores.push({score:i+"-"+j,probability:hp[i]*ap[j]});scores.sort((x,y)=>y.probability-x.probability);
+ const sources=[home.matches&&away.matches?"forma reciente":null,hs&&as?"tabla de posiciones":null,h2h.matches?"historial directo":null].filter(Boolean);
+ return {status:"estimated",method:"Modelo combinado de forma reciente, tabla e historial directo, con ajuste de localía.",confidence:sources.length===3?"media":sources.length===2?"baja-media":"baja",sources,homeRecent:home,awayRecent:away,homeStanding:hs,awayStanding:as,headToHead:h2h,expectedGoals:{home:+eh.toFixed(2),away:+ea.toFixed(2)},outcomes:[{label:"Victoria local",probability:round(h)},{label:"Empate",probability:round(d)},{label:"Victoria visitante",probability:round(a)}],over25:round(o),bothTeamsToScore:round(b),likelyScores:scores.slice(0,3).map(x=>({score:x.score,probability:round(x.probability)})),note:"Estimación orientativa, no garantía. La confianza baja si faltan fuentes o hay pocas observaciones; no incorpora cuotas ni todas las variables del partido."};
 }
-
-module.exports = { summarizeRecentFixtures, buildMatchAnalysis };
+module.exports={summarizeRecentFixtures:recentForm,summarizeHeadToHead,findStanding:standingFor,buildMatchAnalysis};
