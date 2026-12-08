@@ -80,7 +80,7 @@ async function main() {
         }
       }
       console.log("Criterio: las notas y el análisis de IA son pistas; no equivalen a confirmación oficial.");
-      publishedMatches.push({ fixtureId, competition: competition.name, home: homeTeam, away: awayTeam, date: fixture.fixture?.date || null, status: fixture.fixture?.status?.short || null, lineup: preview.lineup, injuries: preview.injuries, aiAnalysisStatus: preview.aiAnalysisStatus, claims: preview.analyzedPortalArticles.flatMap(article => (article.claims || []).map(claim => ({ ...claim, source: article.evidenceSource?.name || article.source || null, url: article.evidenceSource?.url || article.url || null, publishedAt: article.evidenceSource?.publishedAt || article.publishedAt || null }))), articles: preview.portalArticles.map(article => ({ title: article.title, url: article.url, source: article.source, publishedAt: article.publishedAt })) });
+      publishedMatches.push({ fixtureId, competition: competition.name, home: homeTeam, away: awayTeam, date: fixture.fixture?.date || null, status: fixture.fixture?.status?.short || null, lineup: preview.lineup, injuries: preview.injuries });
     } catch (error) {
       console.log(`No se pudo completar la previa: ${error.message}`);
     }
