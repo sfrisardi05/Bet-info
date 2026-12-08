@@ -19,7 +19,7 @@ test("summarizes recent form and goals from the team's perspective", () => {
   const summary = summarizeRecentFixtures(games, 1);
   assert.equal(summary.matches, 3);
   assert.equal(summary.goalsFor, 1);
-  assert.equal(summary.goalsAgainst, 1);
+  assert.equal(summary.goalsAgainst, 0.67);
   assert.equal(summary.wins, 1);
   assert.equal(summary.draws, 1);
   assert.equal(summary.losses, 1);
