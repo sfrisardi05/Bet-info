@@ -1,3 +1,4 @@
+const fs = require("node:fs");
 const { getFixtures } = require("./providers/apiFootball");
 const { buildMatchPreview } = require("./matchPreview");
 const competitions = require("./competitions");
@@ -28,6 +29,7 @@ async function main() {
     .sort((a, b) => String(a.fixture?.date).localeCompare(String(b.fixture?.date)));
 
   console.log(`Partidos encontrados en competiciones configuradas: ${fixtures.length}`);
+  const publishedMatches = [];
   if (!fixtures.length) {
     console.log("No hay partidos de las competiciones configuradas para esta fecha. No se generan datos ficticios.");
     return;
@@ -78,10 +80,14 @@ async function main() {
         }
       }
       console.log("Criterio: las notas y el análisis de IA son pistas; no equivalen a confirmación oficial.");
+      publishedMatches.push({ fixtureId, competition: competition.name, home: homeTeam, away: awayTeam, date: fixture.fixture?.date || null, status: fixture.fixture?.status?.short || null, lineup: preview.lineup, injuries: preview.injuries, aiAnalysisStatus: preview.aiAnalysisStatus, claims: preview.analyzedPortalArticles.flatMap(article => (article.claims || []).map(claim => ({ ...claim, source: article.evidenceSource?.name || article.source || null, url: article.evidenceSource?.url || article.url || null, publishedAt: article.evidenceSource?.publishedAt || article.publishedAt || null }))), articles: preview.portalArticles.map(article => ({ title: article.title, url: article.url, source: article.source, publishedAt: article.publishedAt })) });
     } catch (error) {
       console.log(`No se pudo completar la previa: ${error.message}`);
     }
   }
+  fs.mkdirSync("public", { recursive: true });
+  fs.writeFileSync("public/data.json", JSON.stringify({ generatedAt: new Date().toISOString(), date, timezone: "America/Argentina/Buenos_Aires", matches: publishedMatches }, null, 2));
+  console.log(`Datos listos para la web: public/data.json (${publishedMatches.length} previas).`);
 }
 
 main().catch(error => {
