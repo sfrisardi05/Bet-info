@@ -49,6 +49,11 @@ function getFixtures({ date, from, to, league, season, timezone } = {}) {
   return request("/fixtures", { date, from, to, league, season, timezone });
 }
 
+function getRecentFixtures({ team, league, season, last = 5 }) {
+  if (!team) throw new Error("Se requiere el ID del equipo (team).");
+  return request("/fixtures", { team, league, season, last, timezone: "America/Argentina/Buenos_Aires" });
+}
+
 function getInjuries({ fixture }) {
   if (!fixture) throw new Error("Se requiere el ID del partido (fixture).");
   return request("/injuries", { fixture });
@@ -59,4 +64,4 @@ function getLineups({ fixture }) {
   return request("/fixtures/lineups", { fixture });
 }
 
-module.exports = { getStatus, getFixtures, getInjuries, getLineups };
+module.exports = { getStatus, getFixtures, getRecentFixtures, getInjuries, getLineups };
