@@ -9,18 +9,19 @@ const arr=v=>Array.isArray(v)?v:[];
 function lineupView(m){
  const teams=arr(m.lineup?.data);
  if(!teams.length)return "";
+ const certainty=m.lineup?.status==="available_from_api"?"Alineación confirmada":m.lineup?.status==="probable_from_portals"?"Alineación probable (portales)":"Alineación posible";
  return '<div class="lineups">'+teams.map(t=>{
   const players=arr(t.startXI).map(x=>x.player||x).filter(p=>p.name);
   const bench=arr(t.substitutes).map(x=>x.player||x).filter(p=>p.name);
-  const list=players.map(p=>'<li><span class="number">'+esc(p.number??'—')+'</span>'+esc(p.name)+' <span class="small">('+esc(({G:'Arquero',D:'Defensor',M:'Mediocampista',F:'Delantero'}[p.pos]||p.pos||'—'))+')</span></li>').join('');
+  const list=players.map(p=>'<li><span class="number">'+esc(p.number??'—')+'</span>'+esc(p.name)+' <span class="small">('+esc(({G:'Arquero',D:'Defensor',M:'Mediocampista',F:'Delantero'}[p.pos]||p.pos||'—'))+')</span>'+(p.certainty?'<span class="tag">'+esc(p.certainty==='probable'?'Probable':'Posible')+'</span>':'')+'</li>').join('');
   const reserves=bench.length?'<details><summary class="small">Suplentes ('+bench.length+')</summary><ul class="players">'+bench.map(p=>'<li><span class="number">'+esc(p.number??'—')+'</span>'+esc(p.name)+'</li>').join('')+'</ul></details>':'';
-  return '<section class="team-lineup"><h3>'+esc(t.team?.name||'Equipo')+'</h3><div class="formation">'+esc(t.formation||'Esquema no informado')+(t.coach?.name?' · DT: '+esc(t.coach.name):'')+'</div><ul class="players">'+list+'</ul>'+reserves+'</section>';
+  return '<section class="team-lineup"><h3>'+esc(t.team?.name||'Equipo')+'</h3><div class="formation">'+esc(certainty)+(t.formation?' · '+esc(t.formation):'')+(t.coach?.name?' · DT: '+esc(t.coach.name):'')+'</div><ul class="players">'+list+'</ul>'+reserves+'</section>';
  }).join('')+'</div>';
 }
 function injuriesView(m){
  const items=arr(m.injuries?.data);
  if(!items.length)return "";
- return items.map(x=>'<div class="absence"><b>'+esc(x.player?.name||'Jugador sin identificar')+'</b><span class="small">'+esc(x.team?.name||'Equipo no informado')+' · '+esc(x.player?.reason||x.player?.type||'Motivo no informado')+'</span></div>').join('');
+ return items.map(x=>'<div class="absence"><b>'+esc(x.player?.name||'Jugador sin identificar')+'</b><span class="small">'+esc(x.team?.name||'Equipo no informado')+' · '+esc(x.player?.reason||x.player?.type||'Motivo no informado')+(x.certainty==='reported_by_media'?' · Reportado por medios':'')+'</span></div>').join('');
 }
 function researchView(a){
  const facts=arr(a.research?.facts);
