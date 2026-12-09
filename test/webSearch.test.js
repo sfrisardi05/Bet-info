@@ -6,8 +6,10 @@ test("searches several evidence categories without restricting results to named 
   const queries = buildQueries({ name: "Premier League" }, "Arsenal", "Chelsea");
   assert.deepEqual(queries.map(item => item.category), ["lineups", "lineups", "lineups", "absences", "recent_form", "standings_h2h"]);
   assert.ok(queries.slice(0, 3).every(item => /Arsenal/.test(item.query) && /Chelsea/.test(item.query)));
-  assert.match(queries[0].query, /formación probable|alineación probable/i);
-  assert.match(queries[1].query, /predicted lineups|starting XI/i);
+  assert.match(queries[0].query, /match center|centro de partido/i);
+  assert.match(queries[0].query, /site:espn.com/);
+  assert.match(queries[0].query, /site:sofascore.com/);
+  assert.match(queries[1].query, /formación probable|alineación probable|starting XI/i);
   assert.match(queries[2].query, /site:espn.com/);
   assert.match(queries[2].query, /site:tycsports.com/);
 });
@@ -71,7 +73,7 @@ test("lineup search only queries lineup-related results", async () => {
  };
  await searchLineupNews({name:"League"},"Team A","Team B",{fetchImpl});
  assert.equal(seen.length,6);
- assert.ok(seen.every(query=>/alineaciones|lineup|titulares|starting XI|formación probable|site:espn.com/i.test(query)));
+ assert.ok(seen.every(query=>/alineaciones|lineup|titulares|starting XI|formación probable|site:espn.com|match center|versus/i.test(query)));
  assert.ok(seen.some(query=>/site:365scores.com/.test(query)));
  assert.ok(seen.some(query=>/site:ole.com.ar/.test(query)));
 });
