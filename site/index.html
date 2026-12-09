@@ -43,7 +43,7 @@ function fixturesFrom(html,date){
   if(date!==date.slice(0,4)+"-"+ds[2]+"-"+ds[1])continue;
   const url=new URL(m[2],PROM).href;if(out.some(a=>a.url===url))continue;
   const heading=[...before.matchAll(/<div class="[^"]*label_block[^"]*"[^>]*>([\s\S]*?)<\/div>/gi)].pop();
-  out.push({time:x[1],home:x[2].trim(),away:x[3].trim(),url,league:heading?plain(heading[1]):"Partido"});
+  out.push({date,time:x[1],home:x[2].trim(),away:x[3].trim(),url,league:heading?plain(heading[1]):"Partido"});
  }
  return out;
 }
@@ -52,7 +52,7 @@ function searchLinks(m){
  return '<div class="links"><a target="_blank" rel="noopener" href="https://www.google.com/search?q='+q+'">Buscar formación en Google</a><a target="_blank" rel="noopener" href="https://www.bing.com/search?q='+q+'">Buscar en Bing</a><a target="_blank" rel="noopener" href="'+esc(m.url)+'">Ficha en Promiedos</a></div>';
 }
 function matchCard(m){
- const d=new Date(dateAR()+"T"+m.time+":00-03:00");
+ const d=new Date(m.date+"T"+m.time+":00-03:00");
  return '<article class="match"><div class="league">'+esc(m.league)+'</div><div class="teams"><span>'+esc(m.home)+'</span><span class="vs">VS</span><span>'+esc(m.away)+'</span></div><div class="meta">'+esc(fmtDate(d))+' · Hora Argentina</div><div class="section"><h2>Formación</h2><span class="tag">Pendiente de consultar</span><p class="small">Abrí una búsqueda directa para ver si algún medio publicó el once. BetInfo no inventa nombres ni marca una formación como confirmada sin respaldo.</p>'+searchLinks(m)+'</div></article>';
 }
 async function tryFetch(url,opts={}){
@@ -71,7 +71,7 @@ async function search(){
   catch(e){errors.push("Promiedos no permitió lectura automática desde este navegador ("+(e.name==="AbortError"?"tiempo agotado":e.message)+").")}
  }
  const now=Date.now(),end=now+3600000,seen=new Set();
- const upcoming=all.filter(m=>{const t=new Date(dateAR()+"T"+m.time+":00-03:00").getTime();const key=m.url;if(seen.has(key)||t<=now||t>end)return false;seen.add(key);m.timestamp=t;return true}).sort((a,b)=>a.timestamp-b.timestamp).slice(0,5);
+ const upcoming=all.filter(m=>{const t=new Date(m.date+"T"+m.time+":00-03:00").getTime();const key=m.url;if(seen.has(key)||t<=now||t>end)return false;seen.add(key);m.timestamp=t;return true}).sort((a,b)=>a.timestamp-b.timestamp).slice(0,5);
  let html="";
  if(upcoming.length)html=upcoming.map(matchCard).join("");
  else html='<div class="panel"><b>No pudimos obtener partidos automáticamente.</b><p class="small">'+(errors.length?esc(errors.join(" ")):"No hay partidos detectados dentro de la próxima hora.")+'</p><div class="links"><a target="_blank" rel="noopener" href="'+PROM+'/calendario">Abrir calendario de Promiedos</a><a target="_blank" rel="noopener" href="https://www.google.com/search?q=partidos+de+futbol+ahora+horarios">Buscar partidos ahora en Google</a></div></div>';
