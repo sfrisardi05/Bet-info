@@ -69,7 +69,7 @@ function extractSpanishAnalysis(text, home, away) {
   return { scenario: scenario.trim(), factors: facts, confidence: facts.length >= 3 ? "media" : "baja" };
 }
 function extractInlineTeamXI(text, team, opponent) {
-  const escapeRe = value => value.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\function extractLineups(text, home, away) {');
+  const teamRe = team.replace(/ /g, "\\s+"), opponentRe = opponent.replace(/ /g, "\\s+");
   const teamRe = escapeRe(team), opponentRe = escapeRe(opponent);
   const re = new RegExp('(?:^|\\n)\\s*' + teamRe + '\\s+(?:starting\\s+)?(?:XI|line[ -]?up)\\s*(?:vs\\.?\\s+' + opponentRe + ')?\\s*(?:\\([^)]*\\))?\\s*:?\\s*([^\\n]+)', 'im');
   const match = text.match(re);
