@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { buildMatchPreview, extractPreview, extractLineups, extractEspnLineups, extractAbsences, extractSpanishAnalysis, extractArticleLineups } = require("../src/matchPreview");
+const { buildMatchPreview, extractPreview, extractLineups, extractEspnLineups, extractAbsences, extractSpanishAnalysis, extractArticleLineups, extractRawCommaLineups } = require("../src/matchPreview");
 
 test("extracts a match-specific preview from the portal page", () => {
  const text = "Arsenal vs Real Madrid preview\nArsenal are 7th in the table with 11 points. Real Madrid have won three of their last five. The last meetings averaged 2.0 goals.\nMatch information";
@@ -280,4 +280,12 @@ test("opens an exact match page found on a portal even when its title does not m
  assert.equal(result.source,"Sports Portal");
  assert.equal(result.data.length,2);
  assert.equal(result.data[0].startXI.length,11);
+});
+
+test("keeps comma-separated portal XIs as raw text without splitting player names", () => {
+ const text = "Team A Starting XI: Player One, Player Two, Player Three, Player Four, Player Five, Player Six, Player Seven, Player Eight, Player Nine, Player Ten, Player Eleven\\nTeam B Starting XI: Keeper One, Defender Two, Defender Three, Midfielder Four, Forward Five";
+ const result = extractRawCommaLineups(text, "Team A", "Team B");
+ assert.equal(result.status, "probable_from_portal");
+ assert.equal(result.raw.home, "Player One, Player Two, Player Three, Player Four, Player Five, Player Six, Player Seven, Player Eight, Player Nine, Player Ten, Player Eleven");
+ assert.equal(result.raw.away, "Keeper One, Defender Two, Defender Three, Midfielder Four, Forward Five");
 });
