@@ -47,10 +47,6 @@ function fixturesFrom(html,date){
  }
  return out;
 }
-function searchLinks(m){
- const q=encodeURIComponent('"'+m.home+'" "'+m.away+'" formación alineación titulares hoy');
- return '<div class="links"><a target="_blank" rel="noopener" href="https://www.google.com/search?q='+q+'">Buscar formación en Google</a><a target="_blank" rel="noopener" href="https://www.bing.com/search?q='+q+'">Buscar en Bing</a><a target="_blank" rel="noopener" href="'+esc(m.url)+'">'+esc(m.sourceLabel||"Ficha en Promiedos")+'</a></div>';
-}
 async function lineupSearch(m){
  const q='"'+m.home+'" "'+m.away+'" formación alineación titulares';
  const feeds=[
@@ -124,9 +120,9 @@ root.addEventListener("click",async event=>{
  target.innerHTML='<h2>Formación</h2><p class="small">Buscando noticias y publicaciones disponibles…</p>';
  const found=await lineupSearch(m);
  if(found.includes("<ul>")){
-  target.innerHTML='<h2>Formación encontrada para revisar</h2>'+found+searchLinks(m);
+  target.innerHTML='<h2>Información encontrada para revisar</h2>'+found;
  }else{
-  target.innerHTML='<h2>Formación</h2><p class="small">No pudimos recuperar una formación automáticamente. No vamos a inventar nombres ni marcarla como confirmada.</p>'+searchLinks(m);
+  target.innerHTML='<h2>Formación no disponible por ahora</h2><p class="small">No pudimos recuperar una formación automáticamente. Cuando haya información disponible, aparecerá acá. No vamos a inventar nombres ni marcarla como confirmada.</p>';
  }
 });
 $("search").addEventListener("click",search);
