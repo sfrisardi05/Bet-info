@@ -83,7 +83,7 @@ jobs:
                       try:
                           raw_kickoff = datetime.datetime.strptime(raw_start, "%d-%m-%Y %H:%M")
                           kickoff = raw_kickoff + datetime.timedelta(hours=3)
-                          print("DEBUG HORARIO:", home if "home" in locals() else (game.get("teams") or [{}])[0].get("name", "?"), "| raw_start=", raw_start, "| parseado=", raw_kickoff.isoformat(), "| publicado=", kickoff.isoformat())
+                          print("DEBUG HORARIO:", (game.get("teams") or [{}])[0].get("name", "?"), "| raw_start=", raw_start, "| parseado=", raw_kickoff.isoformat(), "| publicado=", kickoff.isoformat())
                       except (ValueError, TypeError, AttributeError):
                           print("DEBUG HORARIO NO INTERPRETABLE:", repr(raw_start))
                           continue
