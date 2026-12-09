@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { buildQueries, parseSearchRss, independentSources, searchMatchEvidence } = require("../src/providers/webSearch");
+const { buildQueries, parseSearchRss, independentSources, searchMatchEvidence, articleUrl, searchLineupNews } = require("../src/providers/webSearch");
 
 test("searches several evidence categories without restricting results to named portals", () => {
   const queries = buildQueries({ name: "Premier League" }, "Arsenal", "Chelsea");
@@ -45,4 +45,29 @@ test("queries both search engines and combines unique results", async () => {
   assert.equal(result.engines.length, 2);
   assert.equal(result.items.length, 2);
   assert.equal(result.sourceCount, 1);
+});
+
+test("parses Bing namespaced source and unwraps the real article URL", () => {
+ const xml = `<rss><channel><item>
+ <title>Team A official XI</title>
+ <link>https://www.bing.com/news/apiclick.aspx?ref=abc&amp;url=https%3A%2F%2Fclub.example%2Flineup</link>
+ <News:Source>Club News</News:Source>
+ <pubDate>Tue, 08 Dec 2026 10:00:00 GMT</pubDate>
+ </item></channel></rss>`;
+ const items=parseSearchRss(xml,"Bing News",5);
+ assert.equal(items.length,1);
+ assert.equal(items[0].url,"https://club.example/lineup");
+ assert.equal(items[0].source,"Club News");
+ assert.equal(articleUrl("https://example.com/story"),"https://example.com/story");
+});
+
+test("lineup search only queries lineup-related results", async () => {
+ const seen=[];
+ const fetchImpl=async url=>{
+  seen.push(new URL(url).searchParams.get("q"));
+  return {ok:true,text:async()=>"<rss><channel></channel></rss>"};
+ };
+ await searchLineupNews({name:"League"},"Team A","Team B",{fetchImpl});
+ assert.equal(seen.length,2);
+ assert.ok(seen.every(query=>/alineaciones|lineup|titulares/i.test(query)));
 });
