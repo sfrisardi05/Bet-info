@@ -102,8 +102,20 @@ async function buildMatchPreview({fixtureId,competition,homeTeam,awayTeam,homeTe
  const analyzeArticles=providers.analyzeNewsArticles||analyzeNewsArticles;
 
  // Una sola vía de datos: portales deportivos gratuitos. Groq se limita a extraer hechos de hasta 3 notas.
- const portalNews=await searchNews(competition,homeTeam,awayTeam,{limit:8});
- const aiArticles=portalNews.items?.length?await analyzeArticles(portalNews.items,{limit:3}):[];
+ let portalNews={items:[],source:"Portales deportivos gratuitos",error:null};
+ try {
+  portalNews=await searchNews(competition,homeTeam,awayTeam,{limit:8});
+ } catch(error) {
+  portalNews={items:[],source:"Portales deportivos gratuitos",error:error.message};
+ }
+ let aiArticles=[];
+ if(portalNews.items?.length){
+  try { aiArticles=await analyzeArticles(portalNews.items,{limit:3}); }
+  catch(error) {
+   // Groq is optional: a failure here must never stop the daily publication.
+   aiArticles=portalNews.items.slice(0,3).map(article=>({...article,analysisStatus:"analysis_failed",claims:[],analysisError:error.message}));
+  }
+ }
  const newsLineups=portalLineups(aiArticles,homeTeam,awayTeam);
  const newsAbsences=portalAbsences(aiArticles,homeTeam,awayTeam);
  const portalAnalysis=buildPortalMatchAnalysis(aiArticles,homeTeam,awayTeam);
