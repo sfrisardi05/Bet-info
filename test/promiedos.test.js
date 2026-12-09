@@ -6,6 +6,7 @@ test("detects supported Promiedos competitions", () => {
   assert.equal(competitionFromContext("UEFA Champions League").leagueId, 2);
   assert.equal(competitionFromContext("Premier League").leagueId, 39);
   assert.equal(competitionFromContext("Liga Profesional").leagueId, 128);
+  assert.equal(competitionFromContext("Liga Profesional - Reserva").name, "Liga Profesional - Reserva");
   assert.equal(competitionFromContext("Amistoso Internacional"), null);
 });
 
