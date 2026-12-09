@@ -8,7 +8,7 @@ on:
         required: false
         type: string
       max_matches:
-        description: "Máximo de previas para cuidar la cuota gratuita (1 a 5)"
+        description: "Máximo de previas para cuidar las fuentes gratuitas (1 a 5)"
         required: false
         default: "3"
         type: string
@@ -32,11 +32,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Discover fixtures and generate previews
+      - name: Buscar partidos y generar previas desde portales gratuitos
         run: npm run preview:daily
         env:
-          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           MATCH_DATE: ${{ inputs.match_date }}
           MAX_MATCHES: ${{ inputs.max_matches || '3' }}
       - name: Prepare website
