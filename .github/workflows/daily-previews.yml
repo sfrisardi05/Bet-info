@@ -82,8 +82,6 @@ jobs:
                       raw_start = str(game.get("start_time") or "")
                       try:
                           kickoff = datetime.datetime.strptime(raw_start, "%d-%m-%Y %H:%M")
-                          # Promiedos entrega estos horarios en UTC-6; convertir a hora argentina (UTC-3).
-                          kickoff += datetime.timedelta(hours=3)
                       except ValueError:
                           continue
                       if kickoff.strftime("%Y-%m-%d") != today:
