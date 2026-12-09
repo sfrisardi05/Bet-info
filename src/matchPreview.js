@@ -99,40 +99,26 @@ function portalAbsences(articles,homeTeam,awayTeam){
 }
 
 async function buildMatchPreview({fixtureId,competition,homeTeam,awayTeam,homeTeamId,awayTeamId,leagueId,season,providers={}}){
- const getLineups=providers.getLineups||apiFootball.getLineups,getInjuries=providers.getInjuries||apiFootball.getInjuries,getRecentFixtures=providers.getRecentFixtures||apiFootball.getRecentFixtures,getHeadToHead=providers.getHeadToHead||apiFootball.getHeadToHead,getStandings=providers.getStandings||apiFootball.getStandings,searchNews=providers.searchLineupNews||searchLineupNews,analyzeArticles=providers.analyzeNewsArticles||analyzeNewsArticles,recentAvailable=Boolean(homeTeamId&&awayTeamId);
+ const searchNews=providers.searchLineupNews||searchLineupNews;
+ const analyzeArticles=providers.analyzeNewsArticles||analyzeNewsArticles;
 
- // Los portales se consultan primero para titulares y bajas; la API complementa o confirma.
- const portalNews=await searchNews(competition,homeTeam,awayTeam,{limit:12});
- const aiArticles=portalNews.items?.length?await analyzeArticles(portalNews.items,{limit:6}):[];
+ // Una sola vía de datos: portales deportivos gratuitos. Groq se limita a extraer hechos de hasta 3 notas.
+ const portalNews=await searchNews(competition,homeTeam,awayTeam,{limit:8});
+ const aiArticles=portalNews.items?.length?await analyzeArticles(portalNews.items,{limit:3}):[];
  const newsLineups=portalLineups(aiArticles,homeTeam,awayTeam);
  const newsAbsences=portalAbsences(aiArticles,homeTeam,awayTeam);
-
- const [lr,ir,hr,ar,hh,sr]=await Promise.allSettled([
-  getLineups({fixture:fixtureId}),getInjuries({fixture:fixtureId}),
-  recentAvailable?getRecentFixtures({team:homeTeamId,last:5}):Promise.resolve({data:[]}),
-  recentAvailable?getRecentFixtures({team:awayTeamId,last:5}):Promise.resolve({data:[]}),
-  recentAvailable?getHeadToHead({home:homeTeamId,away:awayTeamId,last:5}):Promise.resolve({data:[]}),
-  leagueId&&season?getStandings({league:leagueId,season}):Promise.resolve({data:[]})
- ]);
- const apiLineups=lr.status==="fulfilled"?lr.value.data:[],apiInjuries=ir.status==="fulfilled"?ir.value.data:[];
- const lineups=apiLineups.length?apiLineups:newsLineups;
- const injuries=apiInjuries.length?apiInjuries:newsAbsences;
- const homeRecent=hr.status==="fulfilled"?hr.value.data:[],awayRecent=ar.status==="fulfilled"?ar.value.data:[],h2h=hh.status==="fulfilled"?hh.value.data:[],standingsResponse=sr.status==="fulfilled"?sr.value.data:[],standings=standingsResponse[0]?.league?.standings||[];
- const apiAnalysis=recentAvailable?buildMatchAnalysis(homeRecent,awayRecent,homeTeamId,awayTeamId,{headToHead:h2h,standings}):{status:"unavailable",note:"No se recibieron los IDs de ambos equipos."};
- for(const [key,result] of [["homeError",hr],["awayError",ar],["headToHeadError",hh],["standingsError",sr]])if(result.status==="rejected")apiAnalysis[key]=result.reason.message;
  const portalAnalysis=buildPortalMatchAnalysis(aiArticles,homeTeam,awayTeam);
- const analysis=portalAnalysis?{...portalAnalysis,statisticalSupplement:apiAnalysis.status==="estimated"?{homeRecent:apiAnalysis.homeRecent,awayRecent:apiAnalysis.awayRecent,homeStanding:apiAnalysis.homeStanding,awayStanding:apiAnalysis.awayStanding,headToHead:apiAnalysis.headToHead}:null}:apiAnalysis;
- analysis.research={facts:collectResearchFacts(aiArticles),note:"La información de portales es la base del análisis; las estadísticas de API se usan solo como complemento."};
- const lineupSource=apiLineups.length?"API-Football (confirmación)":newsLineups.length?"Portales deportivos (estimación) ":null;
- const injurySource=apiInjuries.length?"API-Football":newsAbsences.length?"Portales deportivos":null;
+ const analysis=portalAnalysis||{status:"unavailable",note:"Los portales consultados no aportaron hechos verificables suficientes para elaborar una lectura responsable."};
+ analysis.research={facts:collectResearchFacts(aiArticles),note:"El análisis se construye con información de portales deportivos gratuitos; no depende de estadísticas de una API."};
+
  return {
   match:{fixtureId,homeTeam,awayTeam},analysis,
-  lineup:{status:apiLineups.length?"available_from_api":newsLineups.length?"probable_from_portals":"unavailable",source:lineupSource,data:lineups||[],apiError:lr.status==="rejected"?lr.reason.message:null},
-  injuries:{status:apiInjuries.length?"available_from_api":newsAbsences.length?"reported_by_portals":"unavailable",source:injurySource,data:injuries||[],apiError:ir.status==="rejected"?ir.reason.message:null},
+  lineup:{status:newsLineups.length?"probable_from_portals":"unavailable",source:newsLineups.length?"Portales deportivos (estimación)":null,data:newsLineups},
+  injuries:{status:newsAbsences.length?"reported_by_portals":"unavailable",source:newsAbsences.length?"Portales deportivos":null,data:newsAbsences},
   portalArticles:portalNews.items||[],analyzedPortalArticles:aiArticles,
   aiAnalysisStatus:aiArticles.some(x=>x.analysisStatus==="analyzed")?"completed":(process.env.GROQ_API_KEY?"unavailable":"not_configured"),
   portalSource:portalNews.source,portalError:portalNews.error,
-  warning:"Los portales son la primera fuente para la actualidad del partido. Las versiones periodísticas se etiquetan como probables o posibles; la confirmación oficial prevalece cuando está disponible."
+  warning:"Los portales deportivos son la fuente principal. Las versiones periodísticas se etiquetan como probables o posibles; no se presentan como confirmación oficial."
  };
 }
 module.exports={buildMatchPreview,collectResearchFacts,portalLineups,portalAbsences};
