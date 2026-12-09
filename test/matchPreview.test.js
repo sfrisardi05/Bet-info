@@ -256,7 +256,7 @@ test("does not mistake team-prefixed RSS descriptions for starting XIs", () => {
 });
 
 test("still extracts explicitly labelled inline starting XIs", () => {
- const text = "Arsenal Starting XI: David Raya, Ben White, Gabriel, William Saliba, Oleksandr Zinchenko, Declan Rice, Martin Odegaard, Kai Havertz, Bukayo Saka, Gabriel Jesus, Leandro Trossard\\nReal Madrid Starting XI: Thibaut Courtois, Dani Carvajal, Antonio Rudiger, David Alaba, Ferland Mendy, Luka Modric, Toni Kroos, Jude Bellingham, Rodrygo, Vinicius Junior, Joselu";
+ const text = "Arsenal Starting XI: David Raya, Ben White, Gabriel, William Saliba, Oleksandr Zinchenko, Declan Rice, Martin Odegaard, Kai Havertz, Bukayo Saka, Gabriel Jesus, Leandro Trossard\nReal Madrid Starting XI: Thibaut Courtois, Dani Carvajal, Antonio Rudiger, David Alaba, Ferland Mendy, Luka Modric, Toni Kroos, Jude Bellingham, Rodrygo, Vinicius Junior, Joselu";
  const result = extractLineups(text, "Arsenal", "Real Madrid");
  assert.equal(result.status, "unconfirmed_from_portal");
  assert.equal(result.data[0].startXI.length, 11);
