@@ -1,23 +1,20 @@
 const BASE = "https://news.google.com/rss/search";
-
 const SOURCES = {
   128: { label: "Portales argentinos (TyC Sports y Olé)", domains: "site:tycsports.com OR site:ole.com.ar" },
   39: { label: "Portales Premier League (BBC Sport, ESPN y Sky Sports)", domains: "site:bbc.com/sport OR site:espn.com OR site:skysports.com" },
   140: { label: "Portales LaLiga (AS, Marca y ESPN)", domains: "site:as.com OR site:marca.com OR site:espn.com" },
   2: { label: "Portales UEFA Champions League (UEFA, BBC Sport y ESPN)", domains: "site:uefa.com OR site:bbc.com/sport OR site:espn.com" }
 };
-
 function decodeXml(value) {
-  return value.replace(/<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/g, "$1")
-    .replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
-    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").trim();
+  return value.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").trim();
 }
 function tag(item, name) {
   const match = item.match(new RegExp("<" + name + "(?:\\s[^>]*)?>([\\s\\S]*?)<\\/" + name + ">", "i"));
   return match ? decodeXml(match[1]) : "";
 }
 function parseRss(xml, limit) {
-  return [...xml.matchAll(/<item>([\\s\\S]*?)<\\/item>/gi)].slice(0, limit).map(match => {
+  return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)].slice(0, limit).map(match => {
     const item = match[1];
     return { title: tag(item, "title"), url: tag(item, "link"), publishedAt: tag(item, "pubDate"),
       source: tag(item, "source"), rssDescription: tag(item, "description") };
