@@ -77,6 +77,10 @@ jobs:
                   source = response.read().decode("utf-8", "replace")
               parser = Anchors()
               parser.feed(source)
+              print("HTML bytes:", len(source), "game anchors:", len(parser.items))
+              print("HTML title:", re.findall(r"<title[^>]*>(.*?)</title>", source, re.I|re.S)[:1])
+              print("Game anchor samples:", [(x["href"], re.sub(r"\\s+", " ", x["text"]).strip()[:180]) for x in parser.items[:12]])
+              print("Time text samples:", re.findall(r".{0,100}\\b\\d{1,2}:\\d{2}\\b.{0,160}", source)[:12])
               seen = set()
               for item in parser.items:
                   label = re.sub(r"\s+", " ", html.unescape(item["text"])).strip()
