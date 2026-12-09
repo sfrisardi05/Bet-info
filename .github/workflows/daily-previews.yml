@@ -131,6 +131,16 @@ jobs:
           Path("public/fixtures.json").write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
           print("Archivo fixtures.json generado.")
           PY
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build lineups for matches starting within 60 minutes
+        env:
+          TZ: America/Argentina/Buenos_Aires
+          WINDOW_MINUTES: 60
+          MAX_MATCHES: 10
+        run: npm run preview:daily
       - name: Prepare website
         run: cp site/index.html public/index.html
       - name: Configure GitHub Pages
