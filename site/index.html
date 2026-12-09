@@ -24,8 +24,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 <body>
 <header><h1>Bet-info</h1><p>Partidos que empiezan en la próxima hora y formaciones disponibles.</p></header>
 <main>
-<div class="toolbar"><button id="search" type="button">Buscar ahora</button><span id="status" class="meta">La búsqueda arranca al tocar el botón.</span></div>
-<div id="results"><div class="panel">Tocá <b>Buscar ahora</b>. BetInfo intentará consultar las fuentes en ese momento.</div></div>
+<div class="toolbar"><span id="status" class="meta">Buscando partidos próximos…</span></div>
+<div id="results"><div class="panel">Buscando los partidos que están por comenzar…</div></div>
 <footer>Fuentes públicas. Las formaciones se muestran como confirmadas, probables o sin confirmar según lo que publique cada fuente.</footer>
 </main>
 <script>
@@ -78,7 +78,7 @@ async function tryFetch(url,opts={}){
  finally{clearTimeout(timer)}
 }
 async function search(){
- const btn=$("search");btn.disabled=true;status.textContent="Consultando Promiedos una sola vez…";
+ status.textContent="Consultando partidos próximos…";
  root.innerHTML='<div class="panel">Buscando partidos en Promiedos. Si el navegador bloquea una fuente, seguimos sin trabar la página.</div>';
  const today=dateAR(),tomorrow=new Date(today+"T12:00:00-03:00");tomorrow.setDate(tomorrow.getDate()+1);
  const dates=[today,tomorrow.toLocaleDateString("en-CA",{timeZone:"America/Argentina/Buenos_Aires"})];
@@ -102,8 +102,8 @@ async function search(){
  root.innerHTML=html;
  visibleMatches=upcoming.slice(0,2);
  status.textContent="Partidos encontrados: "+upcoming.length+" · Mostrando hasta 2 para probar · "+fmtDate(new Date());
- btn.disabled=false;
 }
+
 let visibleMatches=[];
 const expandedMatches=new Set();
 root.addEventListener("click",async event=>{
@@ -125,5 +125,5 @@ root.addEventListener("click",async event=>{
   target.innerHTML='<h2>Formación no disponible por ahora</h2><p class="small">No pudimos recuperar una formación automáticamente. Cuando haya información disponible, aparecerá acá. No vamos a inventar nombres ni marcarla como confirmada.</p>';
  }
 });
-$("search").addEventListener("click",search);
+search();
 </script></body></html>
