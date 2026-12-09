@@ -164,7 +164,7 @@ async function getMatchData({ date, competition, homeTeam, awayTeam, fetchImpl =
     const summary = await fetchJson(BASE + slug + "/summary?event=" + event.id, fetchImpl);
     const analysis = buildPortalAnalysis(summary, homeTeam, awayTeam);
     return {
-      status: "available", source: "ESPN", eventId: event.id,
+      status: "available", source: "ESPN", eventId: event.id, eventState: event.status?.type?.state || "pre",
       url: "https://www.espn.com/soccer/match/_/gameId/" + event.id,
       analysis, summary
     };

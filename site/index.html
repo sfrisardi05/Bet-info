@@ -1,73 +1,108 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101827"><title>Bet-info</title>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827"><title>Bet-info</title>
 <style>
-:root{color-scheme:dark;--bg:#0b1220;--panel:#151f30;--muted:#aab6c8;--line:#29364a;--accent:#8bd3ff}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f4f7fb;font:16px/1.5 system-ui,sans-serif}header{padding:28px 18px;background:linear-gradient(145deg,#17283d,#101827);border-bottom:1px solid var(--line)}h1{margin:0;font-size:30px}header p,.meta,.muted,.small{color:var(--muted)}header p{margin:5px 0 0}main{max-width:900px;margin:auto;padding:20px 14px 45px}.meta,.small{font-size:12px}.match,.empty,.error{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:17px;margin:14px 0}.league{color:var(--accent);font-size:12px;font-weight:700;text-transform:uppercase}.teams{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin:13px 0;font-size:19px;font-weight:750}.teams span:last-child{text-align:right}.vs{font-size:12px;color:var(--muted)}.time{font-size:13px;color:var(--muted)}.section{border-top:1px solid var(--line);padding-top:12px;margin-top:13px}h2{font-size:15px;margin:0 0 7px}.tag{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:3px 9px;color:var(--muted);font-size:12px}.lineups{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.team-lineup,.absence{background:#101827;border:1px solid var(--line);border-radius:12px;padding:12px}.team-lineup h3{font-size:15px;margin:0 0 4px}.formation{color:var(--accent);font-size:12px;margin-bottom:8px}.players{list-style:none;padding:0;margin:0}.players li{padding:5px 0;border-bottom:1px solid #29364a;font-size:14px}.players li:last-child{border:0}.number{color:var(--muted);display:inline-block;min-width:25px}.absence{margin:7px 0}.absence b{display:block}.absence .small{margin-top:2px}.analysis-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:9px}.analysis-box{background:#101827;border:1px solid var(--line);border-radius:10px;padding:11px}.prob-row{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}.prob-row:last-child{border:0}ul{padding-left:19px}li{margin:8px 0}a{color:var(--accent);overflow-wrap:anywhere}.claim{margin:8px 0;padding:9px 11px;background:#101827;border-radius:10px}footer{text-align:center;color:var(--muted);font-size:12px;padding:24px 4px}
-</style></head><body><header><h1>Bet-info</h1><p>Datos del partido, alineaciones, bajas y análisis para apostar con información.</p></header><main><div id="updated" class="meta">Buscando la última actualización…</div><div id="matches"><div class="empty">Cargando partidos…</div></div><footer>Bet-info separa datos confirmados de estimaciones. Ningún pronóstico garantiza un resultado.</footer></main>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#151f30;--muted:#aab6c8;--line:#29364a;--accent:#8bd3ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f4f7fb;font:16px/1.5 system-ui,sans-serif}
+header{padding:24px 16px;background:#17283d;border-bottom:1px solid var(--line)}h1{margin:0;font-size:28px}
+header p{margin:5px 0 0;color:var(--muted)}main{max-width:850px;margin:auto;padding:16px 13px 40px}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0 16px}
+button{background:#8bd3ff;color:#07111f;border:0;border-radius:10px;padding:11px 16px;font-weight:750;font-size:15px}
+button:disabled{opacity:.55}.meta,.small{font-size:12px;color:var(--muted)}
+.match,.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px;margin:12px 0}
+.league{color:var(--accent);font-size:12px;font-weight:700;text-transform:uppercase}
+.teams{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin:10px 0;font-weight:750;font-size:18px}
+.teams span:last-child{text-align:right}.vs{font-size:11px;color:var(--muted)}
+.section{border-top:1px solid var(--line);padding-top:11px;margin-top:11px}h2{font-size:15px;margin:0 0 7px}
+.tag{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:3px 8px;color:var(--muted);font-size:12px}
+a{color:var(--accent);overflow-wrap:anywhere}.links{display:flex;gap:14px;flex-wrap:wrap;margin-top:9px}
+.notice{background:#101827;border-radius:10px;padding:11px;margin:10px 0}.muted{color:var(--muted)}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+</style></head>
+<body>
+<header><h1>Bet-info</h1><p>Partidos que empiezan en la próxima hora y formaciones disponibles.</p></header>
+<main>
+<div class="toolbar"><button id="search" type="button">Buscar ahora</button><span id="status" class="meta">La búsqueda arranca al tocar el botón.</span></div>
+<div id="results"><div class="panel">Tocá <b>Buscar ahora</b>. BetInfo intentará consultar las fuentes en ese momento.</div></div>
+<footer>Fuentes públicas. Las formaciones se muestran como confirmadas, probables o sin confirmar según lo que publique cada fuente.</footer>
+</main>
 <script>
-const root=document.getElementById("matches"),esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const arr=v=>Array.isArray(v)?v:[];
-function lineupView(m){
- const teams=arr(m.lineup?.data);
- if(!teams.length)return '<div class="tag">Sin formación publicada</div><p class="small">Todavía no hay una alineación probable o confirmada disponible en las fuentes consultadas.</p>';
- const status=m.lineup?.status;
- const certainty=status==="available_from_api"?"Confirmada · fuente API":status==="probable_from_portal"?"Probable · portal deportivo":status==="confirmed_from_portal"?"Confirmada · portal deportivo":"Sin confirmar";
- const playerBadge=p=>p.certainty==="probable"?"Probable":p.certainty==="possible"?"Posible":status==="confirmed_from_portal"?"Confirmado":status==="probable_from_portal"?"Probable":"Sin confirmar";
- return '<div class="lineups">'+teams.map(t=>{
-  const players=arr(t.startXI).map(x=>x.player||x).filter(p=>p.name);
-  const bench=arr(t.substitutes).map(x=>x.player||x).filter(p=>p.name);
-  const list=players.map(p=>'<li><span class="number">'+esc(p.number??'—')+'</span>'+esc(p.name)+' <span class="small">('+esc(({G:'Arquero',D:'Defensor',M:'Mediocampista',F:'Delantero'}[p.pos]||p.pos||'—'))+')</span> <span class="tag">'+esc(playerBadge(p))+'</span></li>').join('');
-  const reserves=bench.length?'<details><summary class="small">Suplentes ('+bench.length+')</summary><ul class="players">'+bench.map(p=>'<li><span class="number">'+esc(p.number??'—')+'</span>'+esc(p.name)+'</li>').join('')+'</ul></details>':'';
-  return '<section class="team-lineup"><h3>'+esc(t.team?.name||'Equipo')+'</h3><div class="formation"><span class="tag">'+esc(certainty)+'</span>'+(t.formation?' · '+esc(t.formation):'')+(t.coach?.name?' · DT: '+esc(t.coach.name):'')+'</div><ul class="players">'+list+'</ul>'+reserves+'</section>';
- }).join('')+'</div>';
-}
-function injuriesView(m){
- const items=arr(m.injuries?.data);
- if(!items.length)return '<p class="small">No hay bajas confirmadas en las fuentes consultadas.</p>';
- return items.map(x=>'<div class="absence"><b>'+esc(x.player?.name||'Jugador sin identificar')+'</b><span class="small">'+esc(x.team?.name||'Equipo no informado')+' · '+esc(x.player?.reason||x.player?.type||'Motivo no informado')+(x.certainty==='reported_by_media'?' · Reportado por medios':'')+'</span></div>').join('');
-}
-function researchView(a){
- const facts=arr(a.research?.facts);
- if(!facts.length)return "";
- return '<div class="section"><h2>Contraste de datos en portales</h2>'+facts.map(x=>'<div class="claim"><span class="tag">'+(x.verification==="corroborated"?"Coincide en "+esc(x.sourceCount)+" fuentes":"Una sola fuente · por confirmar")+'</span><p>'+esc(x.team?x.team+": ":"")+esc(x.summary)+'</p><div class="small">'+esc(arr(x.sources).join(" · ")||"Medio no identificado")+' · Evidencia: “'+esc(x.evidenceQuote)+'”</div></div>').join('')+'</div>';
-}
-function analysisView(m){
- const a=m.analysis||{};
- if(a.status==="portal_based"){
-  const factors=arr(a.factors).map(x=>'<li>'+esc(x)+'</li>').join('');
-  return '<div class="analysis-box"><b>Lectura basada en portales deportivos</b><p>'+esc(a.scenario||"")+'</p><span class="tag">Confianza: '+esc(a.confidence||"baja")+'</span></div>'+(factors?'<div class="section"><h2>Qué pesa en el análisis</h2><ul>'+factors+'</ul></div>':"");
+const $=id=>document.getElementById(id), root=$("results"), status=$("status");
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const PROM="https://www.promiedos.com.ar";
+const fmtDate=d=>new Intl.DateTimeFormat("es-AR",{timeZone:"America/Argentina/Buenos_Aires",dateStyle:"short",timeStyle:"short"}).format(d);
+function dateAR(){const p=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Argentina/Buenos_Aires",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const x=Object.fromEntries(p.map(a=>[a.type,a.value]));return x.year+"-"+x.month+"-"+x.day}
+function plain(s){return String(s).replace(/<(script|style|noscript)[^>]*>[\s\S]*?<\/\1>/gi," ").replace(/<[^>]+>/g," ").replace(/&amp;/g,"&").replace(/&#39;|&#x27;/g,"'").replace(/&nbsp;/g," ").replace(/\s+/g," ").trim()}
+function fixturesFrom(html,date){
+ const out=[],re=/<a\b([^>]*href=["']([^"']*\/game\/[^"']+)["'][^>]*)>([\s\S]*?)<\/a>/gi;let m;
+ while((m=re.exec(html))){
+  const label=plain(m[3]),x=label.match(/^(\d{1,2}:\d{2})\s+(.+?)\s+VS\s+(.+)$/i);if(!x)continue;
+  const before=plain(html.slice(0,m.index));const ds=[...before.matchAll(/\b(\d{2})\/(\d{2})\b/g)].pop();if(!ds)continue;
+  if(date!==date.slice(0,4)+"-"+ds[2]+"-"+ds[1])continue;
+  const url=new URL(m[2],PROM).href;if(out.some(a=>a.url===url))continue;
+  const heading=[...before.matchAll(/<div class="[^"]*label_block[^"]*"[^>]*>([\s\S]*?)<\/div>/gi)].pop();
+  out.push({date,time:x[1],home:x[2].trim(),away:x[3].trim(),url,league:heading?plain(heading[1]):"Partido"});
  }
- if(a.status==="limited")return (a.scenario?'<div class="analysis-box"><p>'+esc(a.scenario)+'</p></div>':"");
- if(a.status!=="estimated")return "";
- const recent=(label,x)=>x?'<div class="analysis-box"><b>'+esc(label)+'</b><div class="small">Últimos '+esc(x.matches)+' partidos · Forma: '+esc(x.form||"") +'</div><div>Goles a favor: <b>'+esc(x.goalsFor)+'</b></div><div>Goles en contra: <b>'+esc(x.goalsAgainst)+'</b></div><div class="small">'+esc(x.wins)+' G · '+esc(x.draws)+' E · '+esc(x.losses)+' P</div></div>':"";
- const standing=(label,x)=>x?'<div class="analysis-box"><b>'+esc(label)+' · Tabla</b><div>Posición: <b>'+esc(x.position??'—')+'</b> · Puntos: <b>'+esc(x.points??'—')+'</b></div><div>DG: '+esc(x.goalDifference??'—')+' · PJ: '+esc(x.played??'—')+'</div></div>':'';
- const h=a.headToHead||{},h2h=h.matches?'<div class="analysis-box"><b>Historial directo (últimos '+esc(h.matches)+')</b><div>'+esc(m.home)+': '+esc(h.homeWins)+' victorias · '+esc(h.draws)+' empates · '+esc(h.awayWins)+' de '+esc(m.away)+'</div><div>Goles por partido: '+esc(h.homeGoals)+' – '+esc(h.awayGoals)+'</div></div>':"";
- const outcomes=arr(a.outcomes).map(x=>'<div class="prob-row"><span>'+esc(x.label)+'</span><b>'+esc(x.probability)+'%</b></div>').join('');
- const scores=arr(a.likelyScores).map(x=>'<span class="tag">'+esc(x.score)+' ('+esc(x.probability)+'%)</span>').join(' ');
- const factors=arr(a.factors).map(x=>'<li>'+esc(x)+'</li>').join('');
- const scenario=a.scenario?'<div class="analysis-box"><b>Cómo podría darse el partido</b><p>'+esc(a.scenario)+'</p></div>':"";
- return scenario+(factors?'<div class="section"><h2>Qué pesa en el análisis</h2><ul>'+factors+'</ul></div>':"")+'<div class="analysis-grid">'+recent(m.home,a.homeRecent)+recent(m.away,a.awayRecent)+standing(m.home,a.homeStanding)+standing(m.away,a.awayStanding)+h2h+'</div><div class="section"><h2>Probabilidades estimadas (1X2)</h2>'+outcomes+'</div><div class="section"><h2>Goles esperados por el modelo</h2><b>'+esc(a.expectedGoals.home)+' – '+esc(a.expectedGoals.away)+'</b><div class="small">Local – visitante</div></div><div class="section"><h2>Marcadores más probables</h2>'+scores+'</div><div class="section"><span class="tag">Más de 2,5 goles: '+esc(a.over25)+'%</span> <span class="tag">Ambos marcan: '+esc(a.bothTeamsToScore)+'%</span> <span class="tag">Confianza: '+esc(a.confidence||'baja')+'</span></div><p class="small">Fuentes del modelo: '+esc((a.sources||[]).join(', ')||'datos parciales')+'. '+esc(a.method)+'</p>';
+ return out;
 }
-function card(m){
- const dt=m.date?new Date(m.date).toLocaleDateString('es-AR',{timeZone:'America/Argentina/Buenos_Aires'})+' (Argentina)'+(m.kickoff?' · Horario publicado por el portal: '+esc(m.kickoff):''):'Horario no disponible';
- return '<article class="match"><div class="league">'+esc(m.competition)+'</div><div class="teams"><span>'+esc(m.home)+'</span><span class="vs">VS</span><span>'+esc(m.away)+'</span></div>'+(dt?'<div class="time">'+dt+'</div>':"")+'<div class="section"><h2>Alineaciones</h2>'+lineupView(m)+'</div><div class="section"><h2>Lesiones y bajas</h2>'+injuriesView(m)+'</div><div class="section"><h2>Análisis y pronóstico</h2>'+analysisView(m)+'</div></article>';
+function searchLinks(m){
+ const q=encodeURIComponent('"'+m.home+'" "'+m.away+'" formación alineación titulares hoy');
+ return '<div class="links"><a target="_blank" rel="noopener" href="https://www.google.com/search?q='+q+'">Buscar formación en Google</a><a target="_blank" rel="noopener" href="https://www.bing.com/search?q='+q+'">Buscar en Bing</a><a target="_blank" rel="noopener" href="'+esc(m.url)+'">Ficha en Promiedos</a></div>';
 }
-async function loadData(){
- try {
-  const response=await fetch('./data.json?ts='+Date.now(),{cache:'no-store'});
-  if(!response.ok)throw Error('Todavía no hay datos publicados.');
-  const d=await response.json();
-  const now=Date.now(),limit=now+60*60*1000;
-  const upcoming=(d.matches||[]).filter(m=>{
-   if(!m.date||!m.kickoff)return false;
-   const kickoff=new Date(String(m.date).slice(0,10)+'T'+String(m.kickoff).padStart(5,'0')+':00-03:00').getTime();
-   return Number.isFinite(kickoff)&&kickoff>now&&kickoff<=limit;
-  });
-  document.getElementById('updated').textContent='Actualizado: '+(d.generatedAt?new Date(d.generatedAt).toLocaleString('es-AR',{timeZone:'America/Argentina/Buenos_Aires'}):'—')+' · Ventana: próximos 60 minutos · Hora Argentina';
-  root.innerHTML=upcoming.length?upcoming.map(card).join(''):'<div class="empty">No hay partidos que comiencen dentro de la próxima hora. La página se actualiza automáticamente.</div>';
- } catch(e) {
-  root.innerHTML='<div class="error">'+esc(e.message)+' La página se actualiza automáticamente.</div>';
+async function lineupSearch(m){
+ const q='"'+m.home+'" "'+m.away+'" formación alineación titulares';
+ const feeds=[
+  ["Google News","https://news.google.com/rss/search?q="+encodeURIComponent(q)+"&hl=es-419&gl=AR&ceid=AR:es-419"],
+  ["Bing News","https://www.bing.com/news/search?q="+encodeURIComponent(q)+"&format=RSS"]
+ ];
+ const results=await Promise.all(feeds.map(async ([source,url])=>{
+  try{
+   const xml=await tryFetch(url);
+   const doc=new DOMParser().parseFromString(xml,"text/xml");
+   return [...doc.querySelectorAll("item")].slice(0,3).map(item=>({
+    source,title:item.querySelector("title")?.textContent?.trim()||"Resultado",
+    url:item.querySelector("link")?.textContent?.trim()||"",
+    description:item.querySelector("description")?.textContent?.replace(/<[^>]+>/g," ").trim()||""
+   })).filter(item=>item.url.startsWith("http"));
+  }catch{return []}
+ }));
+ const items=results.flat().slice(0,5);
+ if(!items.length)return '<p class="small">Los buscadores no permitieron lectura automática desde el navegador. Los enlaces directos siguen disponibles abajo.</p>';
+ return '<ul>'+items.map(x=>'<li><a target="_blank" rel="noopener" href="'+esc(x.url)+'">'+esc(x.title)+'</a><div class="small">'+esc(x.source)+' · '+esc(x.description).slice(0,160)+'</div></li>').join('')+'</ul><p class="small">Resultados para revisar: no equivalen a una formación confirmada.</p>';
+}
+function matchCard(m){
+ const d=new Date(m.date+"T"+m.time+":00-03:00");
+ return '<article class="match"><div class="league">'+esc(m.league)+'</div><div class="teams"><span>'+esc(m.home)+'</span><span class="vs">VS</span><span>'+esc(m.away)+'</span></div><div class="meta">'+esc(fmtDate(d))+' · Hora Argentina</div><div class="section"><h2>Formación</h2><span class="tag">Buscando publicaciones</span><div id="lineup-'+esc(encodeURIComponent(m.url))+'"><p class="small">Consultando buscadores…</p></div>'+searchLinks(m)+'</div></article>';
+}
+async function tryFetch(url,opts={}){
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),4500);
+ try{const r=await fetch(url,{...opts,signal:controller.signal,cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);return await r.text()}
+ finally{clearTimeout(timer)}
+}
+async function search(){
+ const btn=$("search");btn.disabled=true;status.textContent="Consultando Promiedos una sola vez…";
+ root.innerHTML='<div class="panel">Buscando partidos en Promiedos. Si el navegador bloquea una fuente, seguimos sin trabar la página.</div>';
+ const today=dateAR(),tomorrow=new Date(today+"T12:00:00-03:00");tomorrow.setDate(tomorrow.getDate()+1);
+ const dates=[today,tomorrow.toLocaleDateString("en-CA",{timeZone:"America/Argentina/Buenos_Aires"})];
+ let all=[],errors=[];
+ try{
+  const sourceHtml=await tryFetch(PROM+"/calendario");
+  for(const date of dates)all.push(...fixturesFrom(sourceHtml,date));
+ }catch(e){
+  errors.push("El navegador no permitió leer Promiedos automáticamente ("+(e.name==="AbortError"?"tiempo agotado":e.message)+").");
  }
+ const now=Date.now(),end=now+3600000,seen=new Set();
+ const upcoming=all.filter(m=>{const t=new Date(m.date+"T"+m.time+":00-03:00").getTime();const key=m.url;if(seen.has(key)||t<=now||t>end)return false;seen.add(key);m.timestamp=t;return true}).sort((a,b)=>a.timestamp-b.timestamp).slice(0,5);
+ let html="";
+ if(upcoming.length)html=upcoming.map(matchCard).join("");
+ else html='<div class="panel"><b>No pudimos obtener partidos automáticamente.</b><p class="small">'+(errors.length?esc(errors.join(" ")):"No hay partidos detectados dentro de la próxima hora.")+'</p><div class="links"><a target="_blank" rel="noopener" href="'+PROM+'/calendario">Abrir calendario de Promiedos</a><a target="_blank" rel="noopener" href="https://www.google.com/search?q=partidos+de+futbol+ahora+horarios">Buscar partidos ahora en Google</a></div></div>';
+ if(errors.length&&upcoming.length)html+='<div class="notice small">'+esc(errors.join(" "))+' Se muestran igualmente los partidos que sí se pudieron obtener.</div>';
+ root.innerHTML=html;
+ for(const m of upcoming){const target=document.getElementById("lineup-"+encodeURIComponent(m.url));if(target)target.innerHTML=lineupSearch(m);}
+ status.textContent="Consulta terminada · "+fmtDate(new Date())+" · máximo 5 partidos / próxima hora";
+ btn.disabled=false;
 }
-loadData();
-setInterval(loadData,60000);
+$("search").addEventListener("click",search);
 </script></body></html>

@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { buildMatchPreview, extractPreview, extractLineups, extractEspnLineups, extractAbsences, extractSpanishAnalysis } = require("../src/matchPreview");
+const { buildMatchPreview, extractPreview, extractLineups, extractEspnLineups, extractAbsences, extractSpanishAnalysis, extractArticleLineups } = require("../src/matchPreview");
 
 test("extracts a match-specific preview from the portal page", () => {
  const text = "Arsenal vs Real Madrid preview\nArsenal are 7th in the table with 11 points. Real Madrid have won three of their last five. The last meetings averaged 2.0 goals.\nMatch information";
@@ -10,13 +10,14 @@ test("extracts a match-specific preview from the portal page", () => {
 });
 
 test("keeps probable lineup status when the portal says lineups are not announced", () => {
- const players = Array.from({length:22},(_,i)=>"Player "+(i+1)).join("\n");
- const text = "Line-ups not announced yet\nProbable Lineup\nStarting lineup\n"+players+"\nRelated Matches";
+ const home = Array.from({length:11},(_,i)=>"Home Player "+(i+1)).join("\n");
+ const away = Array.from({length:11},(_,i)=>"Away Player "+(i+1)).join("\n");
+ const text = "Line-ups not announced yet\nProbable Lineup\nStarting lineup\nTeam A\n"+home+"\nTeam B\n"+away+"\nRelated Matches";
  const result = extractLineups(text,"Team A","Team B");
  assert.equal(result.status,"probable_from_portal");
  assert.equal(result.data.length,2);
  assert.equal(result.data[0].startXI.length,11);
- assert.equal(result.data[1].startXI[0].player.name,"Player 12");
+ assert.equal(result.data[1].startXI[0].player.name,"Away Player 1");
 });
 
 test("does not publish an incomplete lineup", () => {
@@ -57,12 +58,13 @@ test("turns portal form, goals and table facts into a Spanish match scenario", (
 });
 
 test("chooses the fullest lineup section instead of a later empty widget", () => {
- const players = Array.from({length:22},(_,i)=>"Player "+(i+1)).join("\n");
- const text = "Starting lineup\n"+players+"\nRelated Matches\nStarting lineup\nNo players announced";
+ const home = Array.from({length:11},(_,i)=>"Home Player "+(i+1)).join("\n");
+ const away = Array.from({length:11},(_,i)=>"Away Player "+(i+1)).join("\n");
+ const text = "Starting lineup\nTeam A\n"+home+"\nTeam B\n"+away+"\nRelated Matches\nStarting lineup\nNo players announced";
  const result = extractLineups(text,"Team A","Team B");
  assert.equal(result.data.length,2);
  assert.equal(result.data[0].startXI.length,11);
- assert.equal(result.data[1].startXI[10].player.name,"Player 22");
+ assert.equal(result.data[1].startXI[10].player.name,"Away Player 11");
 });
 
 test("extracts a confirmed starting XI from the free ESPN match sheet", () => {
@@ -74,7 +76,7 @@ test("extracts a confirmed starting XI from the free ESPN match sheet", () => {
   boxscore:{form:[{team:{displayName:"Team A"}},{team:{displayName:"Team B"}}]}
  };
  const result=extractEspnLineups(summary,"Team A","Team B");
- assert.equal(result.status,"confirmed_from_portal");
+ assert.equal(result.status,"probable_from_portal");
  assert.equal(result.source,"ESPN");
  assert.equal(result.data[0].startXI.length,11);
  assert.equal(result.data[1].startXI[0].player.name,"Away Player 1");
@@ -99,8 +101,148 @@ test("uses ESPN lineup as fallback while preserving Promiedos as the main source
    getMatchData:async()=>({status:"available",url:"https://www.espn.com/soccer/match/test",analysis:{status:"limited"},summary:{rosters:[makeRoster("Home"),makeRoster("Away")]}})
   }
  });
- assert.equal(result.lineup.status,"confirmed_from_portal");
+ assert.equal(result.lineup.status,"probable_from_portal");
  assert.equal(result.lineup.source,"ESPN");
  assert.equal(result.sources[0].name,"Promiedos");
  assert.equal(result.sources[1].name,"ESPN");
 });
+
+test("does not label a lineup confirmed just because 22 names were extracted", () => {
+ const players=Array.from({length:22},(_,i)=>"Player "+(i+1)).join("\n");
+ const result=extractLineups("Starting lineup\n"+players,"Team A","Team B");
+ assert.equal(result.status,"not_published");
+});
+
+test("labels a lineup confirmed only when the source explicitly says it is official", () => {
+ const home=Array.from({length:11},(_,i)=>"Home Player "+(i+1)).join("\n");
+ const away=Array.from({length:11},(_,i)=>"Away Player "+(i+1)).join("\n");
+ const result=extractLineups("Starting lineup\nOfficial line-up confirmed\nTeam A\n"+home+"\nTeam B\n"+away,"Team A","Team B");
+ assert.equal(result.status,"confirmed_from_portal");
+});
+
+test("does not split an unlabelled list of 22 players between the two teams", () => {
+ const players=Array.from({length:22},(_,i)=>"Player "+(i+1)).join("\n");
+ const result=extractLineups("Starting lineup\n"+players,"Team A","Team B");
+ assert.equal(result.status,"not_published");
+ assert.deepEqual(result.data,[]);
+});
+
+
+ 
+test("classifies an explicitly possible XI as possible, never confirmed", () => {
+ const home=Array.from({length:11},(_,i)=>"Home Player "+(i+1)).join("\n");
+ const away=Array.from({length:11},(_,i)=>"Away Player "+(i+1)).join("\n");
+ const result=extractLineups("Possible lineup\nTeam A\n"+home+"\nTeam B\n"+away,"Team A","Team B");
+ assert.equal(result.status,"possible_from_portal");
+ assert.ok(result.data.every(team=>team.startXI.every(player=>player.certainty==="possible")));
+});
+
+test("does not confirm a lineup from a confirmation phrase elsewhere on the page", () => {
+ const home=Array.from({length:11},(_,i)=>"Home Player "+(i+1)).join("\n");
+ const away=Array.from({length:11},(_,i)=>"Away Player "+(i+1)).join("\n");
+ const result=extractLineups("Official line-up confirmed in another match\nStarting lineup\nTeam A\n"+home+"\nTeam B\n"+away,"Team A","Team B");
+ assert.equal(result.status,"unconfirmed_from_portal");
+});
+
+test("treats pre-match ESPN starters as probable and live or completed match starters as confirmed", () => {
+ const makeRoster=prefix=>({roster:Array.from({length:11},(_,i)=>({starter:true,athlete:{displayName:prefix+" "+i}}))});
+ const summary={rosters:[makeRoster("Home"),makeRoster("Away")]};
+ assert.equal(extractEspnLineups(summary,"Team A","Team B","pre").status,"probable_from_portal");
+ assert.equal(extractEspnLineups(summary,"Team A","Team B","in").status,"confirmed_from_portal");
+});
+
+
+test("shows partial Spanish portal lineups even without official confirmation", () => {
+ const result=extractLineups("Formación\nTeam A\nJuan Perez\nCarlos Gomez\nTeam B\nPedro Lopez\nLuis Diaz","Team A","Team B");
+ assert.equal(result.status,"unconfirmed_from_portal");
+ assert.deepEqual(result.data.map(team=>team.startXI.length),[2,2]);
+ assert.ok(result.data.every(team=>team.startXI.every(player=>player.certainty==="unconfirmed")));
+});
+
+test("keeps probable status when the probable label directly precedes the player list", () => {
+ const result=extractLineups("Formación probable\nTitulares\nTeam A\nJugador A\nTeam B\nJugador B","Team A","Team B");
+ assert.equal(result.status,"probable_from_portal");
+});
+
+test("extracts a partial probable XI from a linked sports portal article", async () => {
+ const result = await extractArticleLineups([{
+  title: "La formación probable de Team A ante Team B",
+  url: "https://sports.example/team-a-team-b",
+  source: "Sports Example",
+  rssDescription: "Posibles titulares para el encuentro."
+ }], "Team A", "Team B", async () => ({
+  ok: true,
+  text: async () => "<html><body><h2>Formación probable</h2><h3>Titulares</h3><p>Team A</p><p>Juan Perez</p><p>Carlos Gomez</p><p>Team B</p><p>Pedro Lopez</p><p>Luis Diaz</p></body></html>"
+ }));
+ assert.equal(result.status, "probable_from_portal");
+ assert.equal(result.source, "Sports Example");
+ assert.deepEqual(result.data.map(team => team.startXI.length), [2, 2]);
+ assert.ok(result.data.every(team => team.startXI.every(player => player.certainty === "probable")));
+});
+
+test("extracts both confirmed XIs from a real-world portal headline format", () => {
+ const article = `Arsenal Starting XI: David Raya, Ezri Konsa, Gabriel, Piero Hincapie, Jurrien Timber, Martin Odegaard, Declan Rice, Myles Lewis-Skelly, Noni Madueke, Christos Tzolis, Viktor Gyokeres
+Real Madrid Starting XI: Thibaut Courtois, Federico Valverde, Ibrahima Konate, Dean Huijsen, Marc Cucurella, Aurelien Tchouameni, Eduardo Camavinga, Arda Guler, Jude Bellingham, Yan Diomande, Kylian Mbappe
+CONFIRMED TEAM NEWS`;
+ const result = extractLineups(article, "Arsenal", "Real Madrid");
+ assert.equal(result.status, "confirmed_from_portal");
+ assert.deepEqual(result.data.map(team => team.startXI.length), [11, 11]);
+ assert.ok(result.data.every(team => team.startXI.every(player => player.certainty === "confirmed")));
+});
+
+
+test("extracts confirmed lineups from the actual Oddschecker article layout", () => {
+ const article = `Arsenal vs Real Madrid: Confirmed Lineups & Match Prediction
+The starting lineups for the fixture between Arsenal and Real Madrid have been confirmed.
+Arsenal Starting XI
+Formation: 4-2-3-1
+Starting XI: David Raya, Ezri Konsa, Gabriel Magalhaes, Piero Hincapie, Jurien Timber, Martin Odegaard, Declan Rice, Myles Lewis-Skelly, Noni Madueke, Christos Tzolis, Viktor Gyokeres
+Substitutes: Max Dowman, Kepa Arrizabalaga
+Real Madrid Starting XI
+Formation: 4-2-3-1
+Starting XI: Thibaut Courtois, Dean Huijsen, Marc Cucurella, Ibrahima Konate, Federico Valverde, Yan Diomande, Arda Guler, Eduardo Camavinga, Jude Bellingham, Aurelien Tchouameni, Kylian Mbappe
+Substitutes: Eder Militao, Andrii Lunin`;
+ const result = extractLineups(article, "Arsenal", "Real Madrid");
+ assert.equal(result.status, "confirmed_from_portal");
+ assert.deepEqual(result.data.map(team => team.startXI.length), [11, 11]);
+ assert.equal(result.data[0].startXI[0].player.name, "David Raya");
+ assert.equal(result.data[1].startXI[10].player.name, "Kylian Mbappe");
+});
+
+
+test("fetches and extracts both XIs from a linked real-portal page layout", async () => {
+ const html = "<article><h2>Arsenal Starting XI</h2><p>Formation: 4-2-3-1</p><p>Starting XI: David Raya, Ezri Konsa, Gabriel Magalhaes, Piero Hincapie, Jurien Timber, Martin Odegaard, Declan Rice, Myles Lewis-Skelly, Noni Madueke, Christos Tzolis, Viktor Gyokeres</p><h2>Real Madrid Starting XI</h2><p>Formation: 4-2-3-1</p><p>Starting XI: Thibaut Courtois, Dean Huijsen, Marc Cucurella, Ibrahima Konate, Federico Valverde, Yan Diomande, Arda Guler, Eduardo Camavinga, Jude Bellingham, Aurelien Tchouameni, Kylian Mbappe</p><p>Confirmed lineups</p></article>";
+ const result = await extractArticleLineups([{
+  title: "Arsenal vs Real Madrid Confirmed Lineups",
+  url: "https://sports.example/arsenal-real-madrid-lineups",
+  source: "Sports Example",
+  rssDescription: "Confirmed starting lineups for Arsenal and Real Madrid."
+ }], "Arsenal", "Real Madrid", async () => ({ ok: true, text: async () => html }));
+ assert.equal(result.status, "confirmed_from_portal");
+ assert.equal(result.source, "Sports Example");
+ assert.deepEqual(result.data.map(team => team.startXI.length), [11, 11]);
+});
+
+
+test("shows a partial lineup when only one team's XI is found", () => {
+ const article = "Arsenal Starting XI: David Raya, Gabriel Magalhaes, Declan Rice";
+ const result = extractLineups(article, "Arsenal", "Real Madrid");
+ assert.equal(result.status, "unconfirmed_from_portal");
+ assert.equal(result.data[0].startXI.length, 3);
+ assert.equal(result.data[1].startXI.length, 0);
+});
+
+
+test("extracts probable XIs from portal format with team and formation on one line", () => {
+ const article = `Alineaciones probables
+Arsenal (4-2-3-1): David Raya, Jurien Timber, William Saliba, Gabriel Magalhaes, Piero Hincapie, Myles Lewis-Skelly, Martin Odegaard, Declan Rice, Noni Madueke, Viktor Gyokeres, Christos Tzolis
+Real Madrid (4-2-3-1): Thibaut Courtois, Federico Valverde, Antonio Rudiger, Dean Huijsen, Marc Cucurella, Aurelien Tchouameni, Jude Bellingham, Eduardo Camavinga, Arda Guler, Kylian Mbappe, Yan Diomande`;
+ const result = extractLineups(article, "Arsenal", "Real Madrid");
+ assert.equal(result.status, "probable_from_portal");
+ assert.deepEqual(result.data.map(team => team.startXI.length), [11, 11]);
+ assert.equal(result.data[0].startXI[0].player.name, "David Raya");
+ assert.equal(result.data[1].startXI[10].player.name, "Yan Diomande");
+ assert.ok(result.data.every(team => team.startXI.every(player => player.certainty === "probable")));
+});
+
+// Regression: compact portal lineups use `Team (formation): player, player...`.
