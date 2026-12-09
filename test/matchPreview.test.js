@@ -3,14 +3,17 @@ const assert = require("node:assert/strict");
 const { buildMatchPreview } = require("../src/matchPreview");
 const emptyApi = { getLineups: async () => ({data:[]}), getInjuries: async () => ({data:[]}), searchLineupNews: async () => ({items:[],source:"Portales"}) };
 
-test("portals are searched before API and API data confirms when available", async () => {
- const order=[];
+test("match previews do not call API-Football", async () => {
+ const calls=[];
  const result=await buildMatchPreview({fixtureId:123,competition:{leagueId:39},homeTeam:"Team A",awayTeam:"Team B",providers:{
-  searchLineupNews:async()=>{order.push("portals");return {items:[],source:"Portales"};},
-  getLineups:async()=>{order.push("api");return {data:[{team:"Team A",startXI:[]}]};},
-  getInjuries:async()=>({data:[{player:"Player A"}]})
+  searchLineupNews:async()=>({items:[],source:"Portales"}),
+  getLineups:async()=>{calls.push("lineups");return {data:[{team:"Team A"}]};},
+  getInjuries:async()=>{calls.push("injuries");return {data:[{player:"Player A"}]};},
+  getRecentFixtures:async()=>{calls.push("recent");return {data:[]};}
  }});
- assert.equal(order[0],"portals");assert.equal(result.lineup.status,"available_from_api");assert.equal(result.injuries.status,"available_from_api");
+ assert.deepEqual(calls,[]);
+ assert.equal(result.lineup.status,"unavailable");
+ assert.equal(result.injuries.status,"unavailable");
 });
 
 test("uses portal claims for probable lineups and reported absences", async () => {
@@ -28,7 +31,7 @@ test("uses portal claims for probable lineups and reported absences", async () =
 
 test("does not invent lineup data without evidence", async () => {
  const result=await buildMatchPreview({fixtureId:789,competition:{leagueId:39},homeTeam:"Team A",awayTeam:"Team B",providers:{...emptyApi,getLineups:async()=>{throw new Error("API unavailable");}}});
- assert.equal(result.lineup.status,"unavailable");assert.equal(result.lineup.apiError,"API unavailable");assert.deepEqual(result.lineup.data,[]);
+ assert.equal(result.lineup.status,"unavailable");assert.equal(result.lineup.source,null);assert.deepEqual(result.lineup.data,[]);
 });
 
 test("sends portal articles to AI analyzer", async () => {
@@ -40,16 +43,16 @@ test("sends portal articles to AI analyzer", async () => {
  assert.equal(received.length,1);assert.equal(result.aiAnalysisStatus,"completed");
 });
 
-test("requests recent overall team form without restricting it to cup competition", async () => {
+test("analysis remains unavailable rather than falling back to API statistics", async () => {
  const calls=[];
  const result=await buildMatchPreview({fixtureId:654,competition:{leagueId:2},homeTeam:"Team A",awayTeam:"Team B",homeTeamId:10,awayTeamId:20,leagueId:2,season:2026,providers:{
-  ...emptyApi,getRecentFixtures:async args=>{calls.push(args);return {data:[]};},
-  getHeadToHead:async args=>{calls.push({h2h:args});return {data:[]};},
-  getStandings:async args=>{calls.push({standings:args});return {data:[]};}
+  ...emptyApi,
+  getRecentFixtures:async()=>{calls.push("recent");return {data:[]};},
+  getHeadToHead:async()=>{calls.push("h2h");return {data:[]};},
+  getStandings:async()=>{calls.push("standings");return {data:[]};}
  }});
- assert.equal(calls.length,4);assert.deepEqual(calls[0],{team:10,last:5});assert.deepEqual(calls[1],{team:20,last:5});
- assert.deepEqual(calls[2],{h2h:{home:10,away:20,last:5}});assert.deepEqual(calls[3],{standings:{league:2,season:2026}});
- assert.equal(result.analysis.status,"limited");
+ assert.deepEqual(calls,[]);
+ assert.equal(result.analysis.status,"unavailable");
 });
 
 test("portal evidence is the primary source for the match analysis", async () => {
