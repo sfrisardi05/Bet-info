@@ -1,6 +1,8 @@
 name: Bet-info daily match previews
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       match_date:
