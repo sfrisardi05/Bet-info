@@ -92,7 +92,7 @@ async function search(){
  let upcoming=all.filter(m=>{const key=m.url;if(seen.has(key))return false;seen.add(key);m.timestamp=new Date(m.date+"T"+m.time+":00-03:00").getTime();return true}).sort((a,b)=>a.timestamp-b.timestamp);
  let html="";
  if(upcoming.length)html=upcoming.map(matchCard).join("");
- else html='<div class="panel"><b>No encontramos partidos programados para hoy en Promiedos.</b><p class="small">'+(errors.length?esc(errors.join(" ")) :"La agenda de hoy no tiene partidos dentro de los próximos 60 minutos.")+'</p></div>';
+ else html='<div class="panel"><b>No encontramos partidos programados para hoy en Promiedos.</b><p class="small">'+(errors.length?esc(errors.join(" ")) :"La agenda de hoy no devolvió partidos desde Promiedos.")+'</p></div>';
  if(errors.length&&upcoming.length)html+='<div class="notice small">'+esc(errors.join(" "))+' Se muestran igualmente los partidos que sí se pudieron obtener.</div>';
  root.innerHTML=html;
  visibleMatches=upcoming;
