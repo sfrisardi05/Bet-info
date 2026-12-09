@@ -73,12 +73,13 @@ function extractInlineTeamXI(text, team) {
   const lines = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
   const teamKey = normalize(team);
   const parseNames = value => [...new Set(value.split(/[;,]/).map(name => name.trim()).filter(name => name.length > 2 && name.length < 45))].slice(0, 11);
+  // Only accept an explicitly labelled XI. A team name followed by any
+  // colon is often just an RSS sentence/title, not a player list.
   const inline = lines.find(line => {
-    const lower = line.toLowerCase();
-    return lower.startsWith(team.toLowerCase() + ' starting xi:') ||
-      lower.startsWith(team.toLowerCase() + ' xi:') ||
-      (lower.startsWith(team.toLowerCase()) &&
-        /^\s*(?:\([^)]*\))?\s*:\s*.+$/i.test(line.slice(team.length)));
+    const lower = normalize(line);
+    return lower.startsWith(teamKey + ' starting xi ') ||
+      lower.startsWith(teamKey + ' starting lineup ') ||
+      lower.startsWith(teamKey + ' xi ');
   });
   if (inline) return parseNames(inline.slice(inline.indexOf(':') + 1));
   const headingAt = lines.findIndex(line => {
