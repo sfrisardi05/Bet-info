@@ -68,7 +68,29 @@ function extractSpanishAnalysis(text, home, away) {
   else scenario += "La lectura es orientativa: las alineaciones definitivas y las bajas confirmadas pueden modificar el escenario.";
   return { scenario: scenario.trim(), factors: facts, confidence: facts.length >= 3 ? "media" : "baja" };
 }
+function extractInlineTeamXI(text, team, opponent) {
+  const escapeRe = value => value.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\function extractLineups(text, home, away) {');
+  const teamRe = escapeRe(team), opponentRe = escapeRe(opponent);
+  const re = new RegExp('(?:^|\\n)\\s*' + teamRe + '\\s+(?:starting\\s+)?(?:XI|line[ -]?up)\\s*(?:vs\\.?\\s+' + opponentRe + ')?\\s*(?:\\([^)]*\\))?\\s*:?\\s*([^\\n]+)', 'im');
+  const match = text.match(re);
+  if (!match) return null;
+  const names = match[1].split(/[;,]/).map(value => value.replace(/^[-•*\\s]+/, '').replace(/\\s*\\([^)]*\\)\\s*$/, '').trim()).filter(value => value.length > 2 && value.length < 45 && !/^(?:formation|substitutes|bench|suplentes)\\b/i.test(value));
+  return names.length ? [...new Set(names)].slice(0, 11) : null;
+}
 function extractLineups(text, home, away) {
+  // Handle common portal formats such as 'Arsenal Starting XI: Raya, Timber, ...'.
+  const inlineHome = extractInlineTeamXI(text, home, away);
+  const inlineAway = extractInlineTeamXI(text, away, home);
+  if (inlineHome?.length && inlineAway?.length) {
+    const confirmed = /confirmed (?:team news|line[ -]?ups?)|alineaci[oó]n(?:es)? confirmada|once confirmado|formaci[oó]n oficial/i.test(text);
+    const probable = /probable|predicted|possible|posible/i.test(text);
+    const certainty = confirmed ? 'confirmed' : probable ? 'probable' : 'unconfirmed';
+    const status = confirmed ? 'confirmed_from_portal' : probable ? 'probable_from_portal' : 'unconfirmed_from_portal';
+    return { status, source: 'Portal deportivo', data: [
+      { team: { name: home }, formation: null, startXI: inlineHome.map(name => ({ player: { name }, certainty })), substitutes: [] },
+      { team: { name: away }, formation: null, startXI: inlineAway.map(name => ({ player: { name }, certainty })), substitutes: [] }
+    ] };
+  }
   // Promiedos and other portals may publish partial XIs under Spanish or English headings.
   // Show any team-attributed names found; certainty is explicit and conservative.
   const heading = /(?:formaci[oó]n\s+probable|alineaci[oó]n\s+probable|posible\s+(?:formaci[oó]n|alineaci[oó]n|once)|possible\s+(?:starting\s+)?line[ -]?up|probable\s+(?:line[ -]?up|xi)|formaci[oó]n(?:es)?|alineaci[oó]n(?:es)?|once inicial|titulares|starting\s+(?:line[ -]?up|xi)|official\s+(?:line[ -]?up|xi)|confirmed\s+(?:line[ -]?up|xi)|line[ -]?ups?)/gi;
