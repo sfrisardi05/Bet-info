@@ -70,11 +70,19 @@ function extractSpanishAnalysis(text, home, away) {
 }
 function extractInlineTeamXI(text, team, opponent) {
   const teamRe = team.replace(/ /g, "\\s+"), opponentRe = opponent.replace(/ /g, "\\s+");
-  const re = new RegExp('(?:^|\\n)\\s*' + teamRe + '\\s+(?:starting\\s+)?(?:XI|line[ -]?up)\\s*(?:vs\\.?\\s+' + opponentRe + ')?\\s*(?:\\([^)]*\\))?\\s*:?\\s*([^\\n]+)', 'im');
-  const match = text.match(re);
-  if (!match) return null;
-  const names = match[1].split(/[;,]/).map(value => value.replace(/^[-•*\\s]+/, '').replace(/\\s*\\([^)]*\\)\\s*$/, '').trim()).filter(value => value.length > 2 && value.length < 45 && !/^(?:formation|substitutes|bench|suplentes)\\b/i.test(value));
-  return names.length ? [...new Set(names)].slice(0, 11) : null;
+  const lines = text.split(/\\r?\\n/).map(line => line.trim()).filter(Boolean);
+  const heading = new RegExp('^' + teamRe + '(?:\\\\s+(?:starting\\\\s+)?(?:XI|line[ -]?up))?(?:\\\\s+vs\\\\.?\\\\s+' + opponentRe + ')?$', 'i');
+  const parseNames = value => value.split(/[;,]/).map(name => name.replace(/^[-•*\\s]+/, '').trim()).filter(name => name.length > 2 && name.length < 45 && !/^(?:formation|substitutes|bench|suplentes)\\b/i.test(name)).slice(0, 11);
+  for (let i = 0; i < lines.length; i++) {
+    if (!heading.test(lines[i])) continue;
+    for (let j = i + 1; j <= Math.min(i + 4, lines.length - 1); j++) {
+      const xi = lines[j].match(/^(?:starting\\s+xi|starting\\s+line[ -]?up|line[ -]?up|titulares)\\s*:\\s*(.+)$/i);
+      if (xi) return parseNames(xi[1]);
+    }
+  }
+  const inline = new RegExp('(?:^|\\\\n)\\\\s*' + teamRe + '\\\\s+(?:starting\\\\s+)?(?:XI|line[ -]?up)\\\\s*(?:vs\\.?\\\\s+' + opponentRe + ')?\\\\s*(?:\\\\([^)]*\\))?\\\\s*:\\s*([^\\\\n]+)', 'im');
+  const match = text.match(inline);
+  return match ? parseNames(match[1]) : null;
 }
 function extractLineups(text, home, away) {
   // Handle common portal formats such as 'Arsenal Starting XI: Raya, Timber, ...'.
