@@ -1,4 +1,4 @@
-const { getMatchPage, plain } = require("./providers/rotascore");
+const { getMatchPage, plain } = require("./providers/promiedos");
 const { searchLineupNews } = require("./providers/freeNews");
 
 function extractPreview(text, home, away) {
