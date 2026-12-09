@@ -91,7 +91,7 @@ function extractLineups(text, home, away) {
   };
 }
 function extractAbsences(text) {
-  const start = text.toLowerCase().lastIndexOf("missing players");
+  const start = text.toLowerCase().indexOf("missing players");
   if (start < 0) return [];
   const tail = text.slice(start + "missing players".length);
   const end = ["starting lineup", "team matches", "form"].map(term => tail.toLowerCase().indexOf(term)).filter(index => index >= 0);
