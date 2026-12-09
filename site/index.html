@@ -82,11 +82,13 @@ async function search(){
  const today=dateAR();
  let all=[],errors=[];
  try{
-  const [y,mo,da]=today.split("-");
-   const sourceHtml=await tryFetch(PROM+"/games/"+da+"-"+mo+"-"+y);
-  all=fixturesFrom(sourceHtml,today);
+  const data=await tryFetch("./fixtures.json");
+  const payload=JSON.parse(data);
+  if(payload.date===today && Array.isArray(payload.matches)) all=payload.matches;
+  else errors.push("El archivo de partidos todavía no está actualizado.");
+  if(payload.error) errors.push("Promiedos: "+payload.error);
  }catch(e){
-  errors.push("El navegador no permitió leer Promiedos automáticamente ("+(e.name==="AbortError"?"tiempo agotado":e.message)+").");
+  errors.push("No pudimos leer el archivo actualizado de partidos ("+(e.name==="AbortError"?"tiempo agotado":e.message)+").");
  }
  const seen=new Set();
  let upcoming=all.filter(m=>{const key=m.url;if(seen.has(key))return false;seen.add(key);m.timestamp=new Date(m.date+"T"+m.time+":00-03:00").getTime();return true}).sort((a,b)=>a.timestamp-b.timestamp);
