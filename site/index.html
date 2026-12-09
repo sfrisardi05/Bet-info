@@ -97,7 +97,9 @@ async function search(){
  if(upcoming.length)html=upcoming.map(matchCard).join("");
  else html='<div class="panel"><b>No pudimos obtener partidos automáticamente.</b><p class="small">'+(errors.length?esc(errors.join(" ")):"No hay partidos detectados dentro de la próxima hora.")+'</p><div class="links"><a target="_blank" rel="noopener" href="'+PROM+'/calendario">Abrir calendario de Promiedos</a><a target="_blank" rel="noopener" href="https://www.google.com/search?q=partidos+de+futbol+ahora+horarios">Buscar partidos ahora en Google</a></div></div>';
  if(errors.length&&upcoming.length)html+='<div class="notice small">'+esc(errors.join(" "))+' Se muestran igualmente los partidos que sí se pudieron obtener.</div>';
- root.innerHTML=html;\n for(const m of upcoming){const target=document.getElementById("lineup-"+encodeURIComponent(m.url));if(target)target.innerHTML=await lineupSearch(m);}\n status.textContent="Consulta terminada · "+fmtDate(new Date())+" · máximo 5 partidos / próxima hora";
+ root.innerHTML=html;
+ for(const m of upcoming){const target=document.getElementById("lineup-"+encodeURIComponent(m.url));if(target)target.innerHTML=await lineupSearch(m);}
+ status.textContent="Consulta terminada · "+fmtDate(new Date())+" · máximo 5 partidos / próxima hora";
  btn.disabled=false;
 }
 $("search").addEventListener("click",search);
