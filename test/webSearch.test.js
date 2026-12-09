@@ -74,7 +74,7 @@ test("lineup search only queries lineup-related results", async () => {
  };
  await searchLineupNews({name:"League"},"Team A","Team B",{fetchImpl});
  assert.equal(seen.length,10);
- assert.ok(seen.every(query=>/alineaciones|lineup|titulares|starting XI|formación probable|site:espn.com|match center|versus/i.test(query)));
+ assert.ok(seen.every(query=>/alineaciones|lineup|titulares|starting XI|formación probable|site:espn.com|site:promiedos.com.ar|match center|versus/i.test(query)));
  assert.ok(seen.some(query=>/site:365scores.com/.test(query)));
  assert.ok(seen.some(query=>/site:ole.com.ar/.test(query)));
 });
