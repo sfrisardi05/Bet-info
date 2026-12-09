@@ -9,7 +9,8 @@ const LEAGUES = {
   128: "arg.1",
   13: "conmebol.libertadores",
   11: "conmebol.sudamericana",
-  71: "bra.1"
+  71: "bra.1",
+  239: "col.1"
 };
 const BASE = "https://site.api.espn.com/apis/site/v2/sports/soccer/";
 
