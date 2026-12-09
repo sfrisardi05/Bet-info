@@ -21,7 +21,7 @@ test("keeps probable lineup status when the portal says lineups are not announce
 
 test("does not publish an incomplete lineup", () => {
  const result=extractLineups("Starting lineup\nPlayer 1\nPlayer 2","Team A","Team B");
- assert.equal(result.status,"unavailable");
+ assert.equal(result.status,"not_published");
  assert.deepEqual(result.data,[]);
 });
 
@@ -32,11 +32,11 @@ test("extracts portal-reported absences", () => {
  assert.match(result[0].player.reason,/Cruciate Ligament/);
 });
 
-test("builds a preview from the match portal without API or AI providers", async () => {
+test("builds a preview from a portal without requiring API or AI services", async () => {
  const result=await buildMatchPreview({
-  competition:{name:"Champions League",leagueId:2},homeTeam:"Team A",awayTeam:"Team B",url:"https://www.rotascore.com/en/match/team-a-team-b/abc",
+  competition:{name:"Champions League",leagueId:2},homeTeam:"Team A",awayTeam:"Team B",url:"https://www.promiedos.com.ar/game/team-a-team-b/abc",
   providers:{
-   getMatchPage:async()=>({url:"https://www.rotascore.com/en/match/team-a-team-b/abc",text:"Team A vs Team B preview\nTeam A are 1st in the table with 20 points from 8 games, while Team B sit 4th on 14 points from 8 games.\nMatch information\nMissing Players\nNo missing players in the lineups."}),
+   getMatchPage:async()=>({url:"https://www.promiedos.com.ar/game/team-a-team-b/abc",text:"Team A vs Team B preview\nTeam A are 1st in the table with 20 points from 8 games, while Team B sit 4th on 14 points from 8 games.\nMatch information\nMissing Players\nNo missing players in the lineups."}),
    searchLineupNews:async()=>({items:[{title:"Team news",url:"https://news.example/a",source:"Sports Desk",rssDescription:"Coach says the striker is doubtful."}]})
   }
  });
