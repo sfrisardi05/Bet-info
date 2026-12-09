@@ -72,21 +72,22 @@ function extractInlineTeamXI(text, team) {
   const normalize = value => value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
   const lines = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
   const teamKey = normalize(team);
+  const parseNames = value => [...new Set(value.split(/[;,]/).map(name => name.trim()).filter(name => name.length > 2 && name.length < 45))].slice(0, 11);
+  const inline = lines.find(line => {
+    const lower = line.toLowerCase();
+    return lower.startsWith(team.toLowerCase() + ' starting xi:') || lower.startsWith(team.toLowerCase() + ' xi:');
+  });
+  if (inline) return parseNames(inline.slice(inline.indexOf(':') + 1));
   const headingAt = lines.findIndex(line => {
     const key = normalize(line);
     return key === teamKey || key === teamKey + ' starting xi' || key === teamKey + ' starting lineup' || key === teamKey + ' starting line up';
   });
   if (headingAt < 0) return null;
-  const parseNames = value => [...new Set(value.split(/[;,]/).map(name => name.trim()).filter(name => name.length > 2 && name.length < 45))].slice(0, 11);
   for (let i = headingAt + 1; i <= Math.min(headingAt + 4, lines.length - 1); i++) {
     const match = lines[i].match(/^(?:starting\s+xi|starting\s+line[ -]?up|line[ -]?up|titulares)\s*:\s*(.+)$/i);
     if (match) return parseNames(match[1]);
   }
-  const inline = lines.find(line => {
-    const lower = line.toLowerCase();
-    return lower.startsWith(team.toLowerCase() + ' starting xi:') || lower.startsWith(team.toLowerCase() + ' xi:');
-  });
-  return inline ? parseNames(inline.slice(inline.indexOf(':') + 1)) : null;
+  return null;
 }
 function extractLineups(text, home, away) {
   // Handle common portal formats such as 'Arsenal Starting XI: Raya, Timber, ...'.
