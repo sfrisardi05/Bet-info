@@ -51,8 +51,26 @@ function searchLinks(m){
  const q=encodeURIComponent('"'+m.home+'" "'+m.away+'" formación alineación titulares hoy');
  return '<div class="links"><a target="_blank" rel="noopener" href="https://www.google.com/search?q='+q+'">Buscar formación en Google</a><a target="_blank" rel="noopener" href="https://www.bing.com/search?q='+q+'">Buscar en Bing</a><a target="_blank" rel="noopener" href="'+esc(m.url)+'">Ficha en Promiedos</a></div>';
 }
-function lineupSearch(m){
- return '<p class="small">La lectura automática de buscadores está bloqueada por el navegador. Abrí los resultados directos; BetInfo no inventa nombres ni marca una formación como confirmada sin evidencia.</p>';
+async function lineupSearch(m){
+ const q='"'+m.home+'" "'+m.away+'" formación alineación titulares';
+ const feeds=[
+  ["Google News","https://news.google.com/rss/search?q="+encodeURIComponent(q)+"&hl=es-419&gl=AR&ceid=AR:es-419"],
+  ["Bing News","https://www.bing.com/news/search?q="+encodeURIComponent(q)+"&format=RSS"]
+ ];
+ const results=await Promise.all(feeds.map(async ([source,url])=>{
+  try{
+   const xml=await tryFetch(url);
+   const doc=new DOMParser().parseFromString(xml,"text/xml");
+   return [...doc.querySelectorAll("item")].slice(0,3).map(item=>({
+    source,title:item.querySelector("title")?.textContent?.trim()||"Resultado",
+    url:item.querySelector("link")?.textContent?.trim()||"",
+    description:item.querySelector("description")?.textContent?.replace(/<[^>]+>/g," ").trim()||""
+   })).filter(item=>item.url.startsWith("http"));
+  }catch{return []}
+ }));
+ const items=results.flat().slice(0,5);
+ if(!items.length)return '<p class="small">Los buscadores no permitieron lectura automática desde el navegador. Los enlaces directos siguen disponibles abajo.</p>';
+ return '<ul>'+items.map(x=>'<li><a target="_blank" rel="noopener" href="'+esc(x.url)+'">'+esc(x.title)+'</a><div class="small">'+esc(x.source)+' · '+esc(x.description).slice(0,160)+'</div></li>').join('')+'</ul><p class="small">Resultados para revisar: no equivalen a una formación confirmada.</p>';
 }
 function matchCard(m){
  const d=new Date(m.date+"T"+m.time+":00-03:00");
