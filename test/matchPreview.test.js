@@ -246,3 +246,19 @@ Real Madrid (4-2-3-1): Thibaut Courtois, Federico Valverde, Antonio Rudiger, Dea
 });
 
 // Regression: compact portal lineups use `Team (formation): player, player...`.
+
+
+test("does not mistake team-prefixed RSS descriptions for starting XIs", () => {
+ const text = "Atlético Nacional: vs..\\nOnce Caldas: por la Liga BetPlay Dimayor Bolavip México.";
+ const result = extractLineups(text, "Atlético Nacional", "Once Caldas");
+ assert.equal(result.status, "not_published");
+ assert.deepEqual(result.data, []);
+});
+
+test("still extracts explicitly labelled inline starting XIs", () => {
+ const text = "Arsenal Starting XI: David Raya, Ben White, Gabriel, William Saliba, Oleksandr Zinchenko, Declan Rice, Martin Odegaard, Kai Havertz, Bukayo Saka, Gabriel Jesus, Leandro Trossard\\nReal Madrid Starting XI: Thibaut Courtois, Dani Carvajal, Antonio Rudiger, David Alaba, Ferland Mendy, Luka Modric, Toni Kroos, Jude Bellingham, Rodrygo, Vinicius Junior, Joselu";
+ const result = extractLineups(text, "Arsenal", "Real Madrid");
+ assert.equal(result.status, "unconfirmed_from_portal");
+ assert.equal(result.data[0].startXI.length, 11);
+ assert.equal(result.data[1].startXI.length, 11);
+});
