@@ -3,7 +3,7 @@ const BING_RSS = "https://www.bing.com/news/search";
 
 function decodeXml(value = "") {
   return String(value)
-    .replace(/<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/g, "$1")
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
     .replace(/&amp;/g, "&").replace(/&quot;/g, '"')
     .replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">").trim();
@@ -13,17 +13,17 @@ function readTag(item, name) {
   return match ? decodeXml(match[1]) : "";
 }
 function readSource(item) {
-  const match = item.match(/<source\\b([^>]*)>([\\s\\S]*?)<\\/source>/i);
+  const match = item.match(/<source\b([^>]*)>([\s\S]*?)<\/source>/i);
   if (!match) return { name: "", url: "" };
-  const url = (match[1].match(/\\burl=["']([^"']+)["']/i) || [])[1] || "";
+  const url = (match[1].match(/\burl=["']([^"']+)["']/i) || [])[1] || "";
   return { name: decodeXml(match[2]), url };
 }
 function hostOf(value) {
-  try { return new URL(value).hostname.replace(/^www\\./, "").toLowerCase(); }
+  try { return new URL(value).hostname.replace(/^www\./, "").toLowerCase(); }
   catch { return ""; }
 }
 function parseSearchRss(xml, engine, limit = 8) {
-  return [...String(xml).matchAll(/<item>([\\s\\S]*?)<\\/item>/gi)].slice(0, limit).map(match => {
+  return [...String(xml).matchAll(/<item>([\s\S]*?)<\/item>/gi)].slice(0, limit).map(match => {
     const item = match[1];
     const link = readTag(item, "link");
     const publisher = readSource(item);
