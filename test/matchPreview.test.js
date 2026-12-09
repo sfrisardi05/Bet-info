@@ -222,3 +222,12 @@ test("fetches and extracts both XIs from a linked real-portal page layout", asyn
  assert.equal(result.source, "Sports Example");
  assert.deepEqual(result.data.map(team => team.startXI.length), [11, 11]);
 });
+
+
+test("shows a partial lineup when only one team's XI is found", () => {
+ const article = "Arsenal Starting XI: David Raya, Gabriel Magalhaes, Declan Rice";
+ const result = extractLineups(article, "Arsenal", "Real Madrid");
+ assert.equal(result.status, "unconfirmed_from_portal");
+ assert.equal(result.data[0].startXI.length, 3);
+ assert.equal(result.data[1].startXI.length, 0);
+});
