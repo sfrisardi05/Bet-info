@@ -11,7 +11,7 @@ header p{margin:5px 0 0;color:var(--muted)}main{max-width:850px;margin:auto;padd
 .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0 16px}
 button{background:#8bd3ff;color:#07111f;border:0;border-radius:10px;padding:11px 16px;font-weight:750;font-size:15px}
 button:disabled{opacity:.55}.meta,.small{font-size:12px;color:var(--muted)}
-.match,.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px;margin:12px 0}
+.match,.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px;margin:12px 0}.match-toggle{display:block;width:100%;padding:0;background:transparent;color:inherit;text-align:left;border-radius:8px}.match-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:5px}.match-toggle .teams{margin:10px 0}.match-toggle .expand-hint{float:right;color:var(--accent);font-size:12px}
 .league{color:var(--accent);font-size:12px;font-weight:700;text-transform:uppercase}
 .teams{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin:10px 0;font-weight:750;font-size:18px}
 .teams span:last-child{text-align:right}.vs{font-size:11px;color:var(--muted)}
@@ -74,7 +74,7 @@ async function lineupSearch(m){
 }
 function matchCard(m,i){
  const d=new Date(m.date+"T"+m.time+":00-03:00");
- return '<article class="match"><div class="league">'+esc(m.league)+'</div><div class="teams"><span>'+esc(m.home)+'</span><span class="vs">VS</span><span>'+esc(m.away)+'</span></div><div class="meta">'+esc(fmtDate(d))+' · Hora Argentina</div><div class="section"><h2>Formación</h2><button type="button" class="lineup-button" data-match="'+i+'">Buscar formación en la web</button><div id="lineup-'+i+'"><p class="small">Todavía no se buscó. Tocá el botón para consultar este partido.</p></div>'+searchLinks(m)+'</div></article>';
+ return '<article class="match"><button type="button" class="match-toggle" aria-expanded="false" aria-controls="lineup-'+i+'" data-match="'+i+'"><span class="league">'+esc(m.league)+'</span><span class="expand-hint">＋ Ver formación</span><div class="teams"><span>'+esc(m.home)+'</span><span class="vs">VS</span><span>'+esc(m.away)+'</span></div><span class="meta">'+esc(fmtDate(d))+' · Hora Argentina</span></button><div class="section" id="lineup-'+i+'" hidden><h2>Formación</h2><p class="small">Buscando información disponible…</p></div></article>';
 }
 async function tryFetch(url,opts={}){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),4500);
@@ -109,17 +109,25 @@ async function search(){
  btn.disabled=false;
 }
 let visibleMatches=[];
-root.addEventListener("click",event=>{
- const button=event.target.closest(".lineup-button");
+const expandedMatches=new Set();
+root.addEventListener("click",async event=>{
+ const button=event.target.closest(".match-toggle");
  if(!button)return;
- const m=visibleMatches[Number(button.dataset.match)];
- if(!m)return;
- const target=$("lineup-"+button.dataset.match);
- const q='"'+m.home+'" "'+m.away+'" formación alineación titulares';
- const url="https://www.google.com/search?q="+encodeURIComponent(q);
- window.open(url,"_blank","noopener");
- target.innerHTML='<p class="small">Se abrió la búsqueda web de este partido. Revisá los resultados y la fecha de publicación. <b>BetInfo no pudo verificar automáticamente una formación</b>; por eso no muestra nombres como confirmados.</p>';
- button.textContent="Volver a buscar formación";
+ const i=Number(button.dataset.match),m=visibleMatches[i],target=$("lineup-"+i);
+ if(!m||!target)return;
+ const opening=target.hidden;
+ target.hidden=!opening;
+ button.setAttribute("aria-expanded",String(opening));
+ button.querySelector(".expand-hint").textContent=opening?"－ Ocultar formación":"＋ Ver formación";
+ if(!opening||expandedMatches.has(i))return;
+ expandedMatches.add(i);
+ target.innerHTML='<h2>Formación</h2><p class="small">Buscando noticias y publicaciones disponibles…</p>';
+ const found=await lineupSearch(m);
+ if(found.includes("<ul>")){
+  target.innerHTML='<h2>Formación encontrada para revisar</h2>'+found+searchLinks(m);
+ }else{
+  target.innerHTML='<h2>Formación</h2><p class="small">No pudimos recuperar una formación automáticamente. No vamos a inventar nombres ni marcarla como confirmada.</p>'+searchLinks(m);
+ }
 });
 $("search").addEventListener("click",search);
 </script></body></html>
