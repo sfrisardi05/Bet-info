@@ -19,20 +19,28 @@ async function main() {
   const maxMatches = Math.max(1, Math.min(Number(process.env.MAX_MATCHES || 3), 5));
   console.log(`Bet-info | Previas automáticas | ${date} (hora Argentina)`);
 
-  const result = await getFixtures({
-    date,
-    timezone: "America/Argentina/Buenos_Aires"
-  });
+  let fixtures = [];
+  let fixtureSourceStatus = "available";
+  let fixtureSourceError = null;
+  try {
+    const result = await getFixtures({ date, timezone: "America/Argentina/Buenos_Aires" });
+    fixtures = (result.data || []);
+  } catch (error) {
+    fixtureSourceStatus = "unavailable";
+    fixtureSourceError = error.message;
+    console.log(`API-Football no respondió; se continúa sin detener la publicación: ${error.message}`);
+  }
   const supported = new Map(competitions.map(item => [item.leagueId, item]));
-  const fixtures = result.data
+  fixtures = fixtures
     .filter(item => supported.has(item.league?.id))
     .sort((a, b) => String(a.fixture?.date).localeCompare(String(b.fixture?.date)));
 
   console.log(`Partidos encontrados en competiciones configuradas: ${fixtures.length}`);
   const publishedMatches = [];
   if (!fixtures.length) {
-    console.log("No hay partidos de las competiciones configuradas para esta fecha. No se generan datos ficticios.");
-    return;
+    console.log(fixtureSourceStatus === "unavailable"
+      ? "No se pudieron descubrir partidos hoy. Se publicará igualmente el estado de fuentes."
+      : "No hay partidos de las competiciones configuradas para esta fecha. No se generan datos ficticios.");
   }
 
   const selected = fixtures.slice(0, maxMatches);
@@ -93,11 +101,18 @@ async function main() {
     }
   }
   fs.mkdirSync("public", { recursive: true });
-  fs.writeFileSync("public/data.json", JSON.stringify({ generatedAt: new Date().toISOString(), date, timezone: "America/Argentina/Buenos_Aires", matches: publishedMatches }, null, 2));
+  fs.writeFileSync("public/data.json", JSON.stringify({ generatedAt: new Date().toISOString(), date, timezone: "America/Argentina/Buenos_Aires", sourceStatus: { fixtures: fixtureSourceStatus, fixtureError: fixtureSourceError }, matches: publishedMatches }, null, 2));
   console.log(`Datos listos para la web: public/data.json (${publishedMatches.length} previas).`);
 }
 
 main().catch(error => {
-  console.error("Error al buscar partidos:", error.message);
-  process.exitCode = 1;
+  console.error("Error inesperado al generar previas:", error.message);
+  try {
+    fs.mkdirSync("public", { recursive: true });
+    fs.writeFileSync("public/data.json", JSON.stringify({ generatedAt: new Date().toISOString(), date: process.env.MATCH_DATE || buenosAiresDate(), timezone: "America/Argentina/Buenos_Aires", sourceStatus: { fixtures: "unexpected_error", fixtureError: error.message }, matches: [] }, null, 2));
+    console.log("Se publica una actualización vacía pero válida para que la web no quede bloqueada.");
+  } catch (writeError) {
+    console.error("No se pudo escribir el archivo de publicación:", writeError.message);
+    process.exitCode = 1;
+  }
 });
