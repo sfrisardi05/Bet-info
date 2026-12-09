@@ -17,12 +17,12 @@ function extractSpanishAnalysis(text, home, away) {
   const facts = [], stats = {};
   const lower = text.toLowerCase();
   for (const team of [home, away]) {
-    const unbeatenAt = lower.indexOf(team.toLowerCase() + " are unbeaten");
+    const unbeatenAt = lower.indexOf(team.toLowerCase() + " are unbeaten") >= 0 ? lower.indexOf(team.toLowerCase() + " are unbeaten") : lower.indexOf(team.toLowerCase() + " arrive unbeaten");
     const formAt = lower.indexOf(team.toLowerCase() + " have won");
     const at = unbeatenAt >= 0 ? unbeatenAt : formAt;
     if (at < 0) continue;
     const fragment = text.slice(at, at + 240);
-    const unbeaten = fragment.match(/(?:are|is) unbeaten in their last (\d+) matches/i);
+    const unbeaten = fragment.match(/(?:are|is|arrive) unbeaten in their last (\d+) matches/i);
     const form = fragment.match(/have won (\d+), drawn (\d+), and lost (\d+) of their last (\d+)/i);
     if (unbeaten) {
       stats[team] = stats[team] || {};
@@ -38,8 +38,8 @@ function extractSpanishAnalysis(text, home, away) {
   }
   const goals = text.match(/Over their last (\d+) matches, (.+?) have averaged ([\d.]+) goals scored and ([\d.]+) conceded per game; (.+?) have averaged ([\d.]+) and ([\d.]+)/i);
   if (goals && goals[2].toLowerCase().includes(home.toLowerCase()) && goals[5].toLowerCase().includes(away.toLowerCase())) {
-    stats[home] = { ...(stats[home] || {}), goalsFor: Number(goals[3]), goalsAgainst: Number(goals[4]) };
-    stats[away] = { ...(stats[away] || {}), goalsFor: Number(goals[6]), goalsAgainst: Number(goals[7]) };
+    stats[home] = { ...(stats[home] || {}), goalsFor: parseFloat(goals[3]), goalsAgainst: parseFloat(goals[4]) };
+    stats[away] = { ...(stats[away] || {}), goalsFor: parseFloat(goals[6]), goalsAgainst: parseFloat(goals[7]) };
     facts.push("En los últimos " + goals[1] + " partidos, " + home + " promedió " + goals[3] + " goles a favor y " + goals[4] + " en contra; " + away + " promedió " + goals[6] + " a favor y " + goals[7] + " en contra.");
   }
   const h2h = text.match(/last (\d+) meetings between the sides averaged ([\d.]+) goals per game/i);
