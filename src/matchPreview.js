@@ -24,6 +24,28 @@ function collectResearchFacts(articles){
  return facts.map(x=>({team:x.team||null,category:x.claimType,summary:x.summary,evidenceQuote:x.evidenceQuote,sourceCount:x.domains.length,sources:x.sources,verification:x.domains.length>=2?"corroborated":"single_source"}));
 }
 
+function buildPortalMatchAnalysis(articles,homeTeam,awayTeam){
+ const facts=collectResearchFacts(articles).filter(x=>["recent_result","standings","head_to_head","home_away"].includes(x.category));
+ if(!facts.length)return null;
+ const home=facts.filter(x=>x.team?.toLowerCase()===homeTeam.toLowerCase());
+ const away=facts.filter(x=>x.team?.toLowerCase()===awayTeam.toLowerCase());
+ const neutral=facts.filter(x=>!x.team);
+ const describe=(name,items)=>items.length?name+": "+items.map(x=>x.summary).join(" "):name+": los portales consultados no aportaron datos concretos suficientes.";
+ const factors=facts.map(x=>x.summary+(x.verification==="corroborated"?" (coincide en "+x.sourceCount+" medios independientes).":" (dato publicado por un solo medio; tomar con cautela)."));
+ const corroborated=facts.filter(x=>x.verification==="corroborated").length;
+ const categories=new Set(facts.map(x=>x.category));
+ const confidence=facts.length>=4&&corroborated>=2?"media":facts.length>=2&&corroborated>=1?"baja-media":"baja";
+ let scenario="La lectura principal se construye con información periodística de actualidad, contrastada entre portales cuando hay más de una fuente. ";
+ scenario+=describe(homeTeam,home)+" "+describe(awayTeam,away);
+ if(neutral.length)scenario+=" Como contexto del cruce: "+neutral.map(x=>x.summary).join(" ");
+ if(categories.has("recent_result"))scenario+=" La forma y los resultados recientes son la referencia más útil para estimar el momento de cada equipo.";
+ if(categories.has("standings"))scenario+=" La posición en la tabla aporta contexto sobre la campaña, aunque no determina por sí sola el partido.";
+ if(categories.has("head_to_head"))scenario+=" Los antecedentes directos se consideran un factor secundario: no garantizan que se repita la tendencia.";
+ scenario+=" El escenario debe ajustarse según las alineaciones definitivas y las bajas confirmadas.";
+ const sources=[...new Set(facts.flatMap(x=>x.sources||[]))];
+ return {status:"portal_based",method:"Análisis contextual basado primero en hechos extraídos de portales deportivos gratuitos. La API, cuando aporta datos, queda como complemento y no reemplaza la lectura periodística.",confidence,scenario,factors,sources,portalFacts:facts.length,corroboratedFacts:corroborated,note:"Guía orientativa basada en información periodística disponible; no es una predicción exacta ni una recomendación de apuesta."};
+}
+
 function portalLineups(articles,homeTeam,awayTeam){
  const teams=[homeTeam,awayTeam].filter(Boolean);
  const players=new Map();
@@ -90,15 +112,17 @@ async function buildMatchPreview({fixtureId,competition,homeTeam,awayTeam,homeTe
   recentAvailable?getRecentFixtures({team:homeTeamId,last:5}):Promise.resolve({data:[]}),
   recentAvailable?getRecentFixtures({team:awayTeamId,last:5}):Promise.resolve({data:[]}),
   recentAvailable?getHeadToHead({home:homeTeamId,away:awayTeamId,last:5}):Promise.resolve({data:[]}),
-  leagueId&&season&&Number(season)<=2024?getStandings({league:leagueId,season}):Promise.resolve({data:[]})
+  leagueId&&season?getStandings({league:leagueId,season}):Promise.resolve({data:[]})
  ]);
  const apiLineups=lr.status==="fulfilled"?lr.value.data:[],apiInjuries=ir.status==="fulfilled"?ir.value.data:[];
  const lineups=apiLineups.length?apiLineups:newsLineups;
  const injuries=apiInjuries.length?apiInjuries:newsAbsences;
  const homeRecent=hr.status==="fulfilled"?hr.value.data:[],awayRecent=ar.status==="fulfilled"?ar.value.data:[],h2h=hh.status==="fulfilled"?hh.value.data:[],standingsResponse=sr.status==="fulfilled"?sr.value.data:[],standings=standingsResponse[0]?.league?.standings||[];
- const analysis=recentAvailable?buildMatchAnalysis(homeRecent,awayRecent,homeTeamId,awayTeamId,{headToHead:h2h,standings}):{status:"unavailable",note:"No se recibieron los IDs de ambos equipos."};
- for(const [key,result] of [["homeError",hr],["awayError",ar],["headToHeadError",hh],["standingsError",sr]])if(result.status==="rejected")analysis[key]=result.reason.message;
- analysis.research={facts:collectResearchFacts(aiArticles),note:"Los hechos periodísticos se usan como contexto; solo se consideran contrastados cuando coinciden en dos o más dominios independientes."};
+ const apiAnalysis=recentAvailable?buildMatchAnalysis(homeRecent,awayRecent,homeTeamId,awayTeamId,{headToHead:h2h,standings}):{status:"unavailable",note:"No se recibieron los IDs de ambos equipos."};
+ for(const [key,result] of [["homeError",hr],["awayError",ar],["headToHeadError",hh],["standingsError",sr]])if(result.status==="rejected")apiAnalysis[key]=result.reason.message;
+ const portalAnalysis=buildPortalMatchAnalysis(aiArticles,homeTeam,awayTeam);
+ const analysis=portalAnalysis?{...portalAnalysis,statisticalSupplement:apiAnalysis.status==="estimated"?{homeRecent:apiAnalysis.homeRecent,awayRecent:apiAnalysis.awayRecent,homeStanding:apiAnalysis.homeStanding,awayStanding:apiAnalysis.awayStanding,headToHead:apiAnalysis.headToHead}:null}:apiAnalysis;
+ analysis.research={facts:collectResearchFacts(aiArticles),note:"La información de portales es la base del análisis; las estadísticas de API se usan solo como complemento."};
  const lineupSource=apiLineups.length?"API-Football (confirmación)":newsLineups.length?"Portales deportivos (estimación) ":null;
  const injurySource=apiInjuries.length?"API-Football":newsAbsences.length?"Portales deportivos":null;
  return {
