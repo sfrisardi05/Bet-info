@@ -1,5 +1,5 @@
 const { getMatchPage, plain } = require("./providers/promiedos");
-const { searchLineupNews } = require("./providers/freeNews");
+const { searchLineupNews } = require("./providers/webSearch");
 const { getMatchData } = require("./providers/espn");
 
 function extractPreview(text, home, away) {
@@ -133,7 +133,7 @@ function extractAbsences(text) {
 function extractNewsEvidence(articles = []) {
   return articles.slice(0, 8).map(item => ({
     name: item.source || "Portal deportivo", url: item.url, title: item.title,
-    publishedAt: item.publishedAt || null, summary: plain(item.rssDescription || "").slice(0, 300)
+    publishedAt: item.publishedAt || null, domain: item.domain || null, engine: item.engine || null, summary: plain(item.rssDescription || "").slice(0, 300)
   }));
 }
 async function buildMatchPreview({ date, competition, homeTeam, awayTeam, url, fixtureId, providers = {} }) {
@@ -168,7 +168,7 @@ async function buildMatchPreview({ date, competition, homeTeam, awayTeam, url, f
     if (espnLineup.status !== "not_published") lineup = espnLineup;
   }
   const analysis = espn?.analysis?.status === "portal_based" || espn?.analysis?.status === "limited"
-    ? { ...espn.analysis, sourceCount: 1 + articles.length }
+    ? { ...espn.analysis, sourceCount: 1 + new Set(articles.map(item => item.domain || item.source).filter(Boolean)).size }
     : spanishAnalysis ? {
       status: "portal_based", scenario: spanishAnalysis.scenario,
       factors: spanishAnalysis.factors, confidence: spanishAnalysis.confidence,
