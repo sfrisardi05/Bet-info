@@ -189,3 +189,22 @@ CONFIRMED TEAM NEWS`;
  assert.deepEqual(result.data.map(team => team.startXI.length), [11, 11]);
  assert.ok(result.data.every(team => team.startXI.every(player => player.certainty === "confirmed")));
 });
+
+
+test("extracts confirmed lineups from the actual Oddschecker article layout", () => {
+ const article = `Arsenal vs Real Madrid: Confirmed Lineups & Match Prediction
+The starting lineups for the fixture between Arsenal and Real Madrid have been confirmed.
+Arsenal Starting XI
+Formation: 4-2-3-1
+Starting XI: David Raya, Ezri Konsa, Gabriel Magalhaes, Piero Hincapie, Jurien Timber, Martin Odegaard, Declan Rice, Myles Lewis-Skelly, Noni Madueke, Christos Tzolis, Viktor Gyokeres
+Substitutes: Max Dowman, Kepa Arrizabalaga
+Real Madrid Starting XI
+Formation: 4-2-3-1
+Starting XI: Thibaut Courtois, Dean Huijsen, Marc Cucurella, Ibrahima Konate, Federico Valverde, Yan Diomande, Arda Guler, Eduardo Camavinga, Jude Bellingham, Aurelien Tchouameni, Kylian Mbappe
+Substitutes: Eder Militao, Andrii Lunin`;
+ const result = extractLineups(article, "Arsenal", "Real Madrid");
+ assert.equal(result.status, "confirmed_from_portal");
+ assert.deepEqual(result.data.map(team => team.startXI.length), [11, 11]);
+ assert.equal(result.data[0].startXI[0].player.name, "David Raya");
+ assert.equal(result.data[1].startXI[10].player.name, "Kylian Mbappe");
+});
