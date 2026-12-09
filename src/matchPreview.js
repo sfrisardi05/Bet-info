@@ -128,10 +128,16 @@ async function buildMatchPreview({ date, competition, homeTeam, awayTeam, url, f
     const result = await searchNews(competition, homeTeam, awayTeam, { limit: 8 });
     articles = result.items || [];
   } catch { /* Search results are supporting evidence only. */ }
-  let espn = null;
+  let espn = null, espnError = null;
   if (date) {
-    try { espn = await getEspn({ date: String(date).slice(0, 10), competition, homeTeam, awayTeam }); }
-    catch { /* ESPN is a free secondary portal; the preview can still use the primary source. */ }
+    try {
+      espn = await getEspn({ date: String(date).slice(0, 10), competition, homeTeam, awayTeam });
+      if (espn?.status === "unavailable" && !/no encontró este partido/i.test(espn.error || "")) {
+        const retry = await getEspn({ date: String(date).slice(0, 10), competition, homeTeam, awayTeam });
+        if (retry?.status === "available") espn = retry;
+      }
+      if (espn?.status === "unavailable") espnError = espn.error || "ESPN no entregó datos comparables.";
+    } catch (error) { espnError = error.message; }
   }
   const analysis = espn?.analysis?.status === "portal_based" || espn?.analysis?.status === "limited"
     ? { ...espn.analysis, sourceCount: 1 + articles.length }
@@ -143,6 +149,6 @@ async function buildMatchPreview({ date, competition, homeTeam, awayTeam, url, f
   const injuries = { status: absences.length ? "reported_by_portal" : "unavailable", source: absences.length ? "Portal deportivo" : null, data: absences };
   const sources = [{ name: "Promiedos", url: page.url || url || null }];
   if (espn?.status === "available") sources.push({ name: "ESPN", url: espn.url });
-  return { lineup, injuries, analysis, sources: [...sources, ...extractNewsEvidence(articles)] };
+  return { lineup, injuries, analysis, sources: [...sources, ...extractNewsEvidence(articles)], espnError };
 }
 module.exports = { buildMatchPreview, extractPreview, extractLineups, extractAbsences, extractNewsEvidence, extractSpanishAnalysis };
