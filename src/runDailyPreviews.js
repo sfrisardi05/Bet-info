@@ -1,5 +1,5 @@
 const fs = require("node:fs");
-const { getDailyFixtures } = require("./providers/promiedos");
+const path = require("node:path");
 const { kickoffDate } = require("./timeWindow");
 
 function buenosAiresDate() {
@@ -9,50 +9,55 @@ function buenosAiresDate() {
   const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
   return `${values.year}-${values.month}-${values.day}`;
 }
-function addDays(date, days) {
-  const value = new Date(date + "T12:00:00Z");
-  value.setUTCDate(value.getUTCDate() + days);
-  return value.toISOString().slice(0, 10);
-}
-async function main() {
-  const requestedDate = process.env.MATCH_DATE;
-  const date = requestedDate || buenosAiresDate();
-  const dates = [date];
-  const maxMatches = Math.max(1, Math.min(Number(process.env.MAX_MATCHES || 40), 40));
-  const windowMinutes = "resto del día";
-  console.log(`Bet-info | Formaciones para todos los partidos pendientes de hoy | ${dates.join(", ")} (hora Argentina)`);
 
-  const fixtureResults = [];
-  const errors = [];
-  for (const targetDate of dates) {
-    try {
-      const result = await getDailyFixtures({ date: targetDate });
-      fixtureResults.push(...(result.data || []));
-    } catch (error) {
-      errors.push(targetDate + ": " + error.message);
-    }
+function isPendingToday(match, date, now) {
+  if (String(match.date || "").slice(0, 10) !== date) return false;
+  const state = String(match.status || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase();
+  const alreadyStarted = /(finaliz|en juego|entretiempo|primer tiempo|segundo tiempo|tiempo extra|penales|suspendid|cancelad|abandonad|jugando|\\b[12]t\\b|\\bet\\b)/.test(state);
+  const scheduled = /(^|\\b)(prog\\.?|programad[oa]|por comenzar|no iniciado)(\\b|$)/.test(state);
+  const when = kickoffDate({
+    date: match.date,
+    kickoff: match.time
+  });
+  return Boolean(match.url && match.home && match.away && !alreadyStarted && when &&
+    (scheduled || when.getTime() > now.getTime()));
+}
+
+async function main() {
+  const date = process.env.MATCH_DATE || buenosAiresDate();
+  const maxMatches = Math.max(1, Math.min(Number(process.env.MAX_MATCHES || 40), 40));
+  const fixturePath = path.join("public", "fixtures.json");
+  if (!fs.existsSync(fixturePath)) {
+    throw new Error("No existe public/fixtures.json: primero debe generarse la agenda oficial de Promiedos.");
   }
+
+  const payload = JSON.parse(fs.readFileSync(fixturePath, "utf8"));
+  if (payload.date !== date || !Array.isArray(payload.matches)) {
+    throw new Error("La agenda de Promiedos no corresponde a hoy o no contiene una lista válida.");
+  }
+
   const now = new Date();
-  const seen = new Set();
-  const fixtures = fixtureResults.filter(item => {
-    const kickoff = kickoffDate(item);
-    if (!item.url || !kickoff || kickoff.getTime() <= now.getTime()) return false;
-    const key = item.url;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  }).sort((a, b) => kickoffDate(a) - kickoffDate(b));
-  const selected = fixtures.slice(0, maxMatches);
-  console.log(`Partidos dentro de la ventana: ${fixtures.length}; se procesan ${selected.length}.`);
-  if (errors.length) console.log("Avisos de calendario: " + errors.join(" | "));
+  const pending = payload.matches.filter(match => isPendingToday(match, date, now));
+  const selected = pending.slice(0, maxMatches).map(match => ({
+    fixtureId: match.url,
+    competition: { name: match.league || "Partido" },
+    homeTeam: match.home,
+    awayTeam: match.away,
+    date: date + "T00:00:00-03:00",
+    kickoff: match.time,
+    url: match.url,
+    source: "Promiedos"
+  }));
+
+  console.log(`Bet-info | Formaciones para los partidos pendientes de Promiedos | ${date} (hora Argentina)`);
+  console.log(`Partidos pendientes en fixtures.json: ${pending.length}; se procesan ${selected.length}.`);
 
   const publishedMatches = [];
+  const { buildMatchPreview } = require("./matchPreview");
   for (const fixture of selected) {
-    const { buildMatchPreview } = require("./matchPreview");
-    const matchDate = String(fixture.date).slice(0, 10);
-    console.log(`\\n${fixture.competition.name} | ${fixture.homeTeam} vs ${fixture.awayTeam} | ${matchDate} ${fixture.kickoff}`);
+    console.log(`\\n${fixture.competition.name} | ${fixture.homeTeam} vs ${fixture.awayTeam} | ${fixture.date.slice(0, 10)} ${fixture.kickoff}`);
     try {
-      const preview = await buildMatchPreview({ ...fixture, date: matchDate });
+      const preview = await buildMatchPreview(fixture);
       publishedMatches.push({
         fixtureId: fixture.fixtureId, competition: fixture.competition.name,
         home: fixture.homeTeam, away: fixture.awayTeam, date: fixture.date,
@@ -75,21 +80,18 @@ async function main() {
       });
     }
   }
+
   fs.mkdirSync("public", { recursive: true });
   fs.writeFileSync("public/data.json", JSON.stringify({
     generatedAt: new Date().toISOString(), date, timezone: "America/Argentina/Buenos_Aires",
-    windowMinutes,
-    sourceStatus: { fixtures: errors.length ? "partial" : "available", fixtureError: errors.join(" | ") || null },
+    windowMinutes: "todos los partidos pendientes de Promiedos",
+    sourceStatus: { fixtures: payload.error ? "partial" : "available", fixtureError: payload.error || null },
     matches: publishedMatches
   }, null, 2));
-  console.log(`Datos publicados: ${publishedMatches.length} partidos pendientes de hoy.`);
+  console.log(`Datos de formaciones publicados: ${publishedMatches.length} partidos pendientes.`);
 }
+
 main().catch(error => {
   console.error("Error inesperado:", error.message);
-  fs.mkdirSync("public", { recursive: true });
-  fs.writeFileSync("public/data.json", JSON.stringify({
-    generatedAt: new Date().toISOString(), date: process.env.MATCH_DATE || buenosAiresDate(),
-    timezone: "America/Argentina/Buenos_Aires", windowMinutes: "resto del día",
-    sourceStatus: { fixtures: "unexpected_error" }, matches: []
-  }, null, 2));
+  process.exitCode = 1;
 });
