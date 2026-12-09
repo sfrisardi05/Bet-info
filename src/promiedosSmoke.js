@@ -11,10 +11,12 @@ function buenosAiresDate() {
 (async () => {
   const date = process.env.MATCH_DATE || buenosAiresDate();
   try {
-    const response = await fetch(BASE + "/games/tomorrow", { signal: AbortSignal.timeout(15000) });
+    const response = await fetch(BASE + "/games/today", { headers: { "Referer": "https://www.promiedos.com.ar/", "Origin": "https://www.promiedos.com.ar", "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(15000) });
     console.log("PROMIEDOS_API_HTTP=" + response.status);
     if (!response.ok) throw new Error("Promiedos API respondió HTTP " + response.status);
     const data = await response.json();
+    console.log("PROMIEDOS_API_KEYS=" + Object.keys(data).join(","));
+    console.log("PROMIEDOS_API_SAMPLE=" + JSON.stringify(data).slice(0, 700));
     const leagues = Array.isArray(data.leagues) ? data.leagues : [];
     const games = leagues.flatMap(league => (league.games || []).map(game => ({ league, game })));
     console.log("PROMIEDOS_API_STATUS=available");
@@ -26,6 +28,11 @@ function buenosAiresDate() {
       console.log(item.game.start_time + " | " + item.league.name + " | " + teams.map(t => t.short_name || t.name).join(" vs ") + " | id=" + item.game.id);
     }
     const first = games[0]?.game;
+    if (!first) {
+      const known = await fetch(BASE + "/gamecenter/eicieac", { headers: { "Referer": "https://www.promiedos.com.ar/", "Origin": "https://www.promiedos.com.ar", "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(15000) });
+      console.log("KNOWN_GAMECENTER_HTTP=" + known.status);
+      if (known.ok) console.log("KNOWN_GAMECENTER_SAMPLE=" + (await known.text()).slice(0, 1400));
+    }
     if (first?.id) {
       const detailResponse = await fetch(BASE + "/gamecenter/" + first.id, { signal: AbortSignal.timeout(15000) });
       console.log("PROMIEDOS_GAMECENTER_HTTP=" + detailResponse.status);
