@@ -86,9 +86,6 @@ jobs:
                           continue
                       if kickoff.strftime("%Y-%m-%d") != today:
                           continue
-                      # Mostrar solamente partidos que todavía no comenzaron.
-                      if kickoff <= now:
-                          continue
 
                       teams = game.get("teams") or []
                       if len(teams) < 2:
