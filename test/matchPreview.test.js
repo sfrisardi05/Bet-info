@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { buildMatchPreview, extractPreview, extractLineups, extractAbsences } = require("../src/matchPreview");
+const { buildMatchPreview, extractPreview, extractLineups, extractAbsences, extractSpanishAnalysis } = require("../src/matchPreview");
 
 test("extracts a match-specific preview from the portal page", () => {
  const text = "Arsenal vs Real Madrid preview\nArsenal are 7th in the table with 11 points. Real Madrid have won three of their last five. The last meetings averaged 2.0 goals.\nMatch information";
@@ -45,4 +45,13 @@ test("builds a preview from the match portal without API or AI providers", async
  assert.equal(result.injuries.status,"unavailable");
  assert.equal(result.sources.length,2);
  assert.equal(result.aiAnalysisStatus,undefined);
+});
+
+test("turns portal form, goals and table facts into a Spanish match scenario", () => {
+ const text = "Arsenal are 7th in the table with 11 points from 5 games, while Real Madrid sit 2nd on 15 points from 5 games. Arsenal arrive unbeaten in their last 10 matches. Real Madrid have won 3, drawn 1, and lost 1 of their last 5. Over their last 5 matches, Arsenal have averaged 1.4 goals scored and 1.4 conceded per game; Real Madrid have averaged 2.6 and 1.0. The last 6 meetings between the sides averaged 2.0 goals per game.";
+ const result = extractSpanishAnalysis(text, "Arsenal", "Real Madrid");
+ assert.ok(result);
+ assert.match(result.scenario, /favorece al visitante|parejos/);
+ assert.match(result.factors.join(" "), /promedió 1.4 goles a favor/);
+ assert.match(result.factors.join(" "), /está 7º/);
 });
