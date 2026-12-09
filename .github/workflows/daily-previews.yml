@@ -79,6 +79,13 @@ jobs:
               parser.feed(source)
               print("HTML bytes:", len(source), "game anchors:", len(parser.items))
               print("HTML title:", re.findall(r"<title[^>]*>(.*?)</title>", source, re.I|re.S)[:1])
+              print("SCRIPT TAGS:", re.findall(r"<script[^>]+(?:src|type)=[^>]+>", source, re.I)[:25])
+              for term in ["fixture", "matches", "partidos", "game", "events", "__NEXT_DATA__", "application/json"]:
+                  hits = [m.start() for m in re.finditer(term, source, re.I)][:5]
+                  print("TERM", term, "positions", hits)
+                  for pos in hits[:2]:
+                      print("SNIP", term, re.sub(r"\\s+", " ", source[max(0,pos-220):pos+500])[:720])
+
               print("Game anchor samples:", [(x["href"], re.sub(r"\\s+", " ", x["text"]).strip()[:180]) for x in parser.items[:12]])
               print("Time text samples:", re.findall(r".{0,100}\\b\\d{1,2}:\\d{2}\\b.{0,160}", source)[:12])
               seen = set()
