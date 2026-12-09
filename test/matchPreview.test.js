@@ -150,3 +150,16 @@ test("treats pre-match ESPN starters as probable and live or completed match sta
  assert.equal(extractEspnLineups(summary,"Team A","Team B","pre").status,"probable_from_portal");
  assert.equal(extractEspnLineups(summary,"Team A","Team B","in").status,"confirmed_from_portal");
 });
+
+
+test("shows partial Spanish portal lineups even without official confirmation", () => {
+ const result=extractLineups("Formación\\nTeam A\\nArquero Uno\\nDefensor Dos\\nTeam B\\nArquero Tres\\nDelantero Cuatro","Team A","Team B");
+ assert.equal(result.status,"unconfirmed_from_portal");
+ assert.deepEqual(result.data.map(team=>team.startXI.length),[2,2]);
+ assert.ok(result.data.every(team=>team.startXI.every(player=>player.certainty==="unconfirmed")));
+});
+
+test("keeps probable status when the probable label directly precedes the player list", () => {
+ const result=extractLineups("Formación probable\\nTitulares\\nTeam A\\nJugador A\\nTeam B\\nJugador B","Team A","Team B");
+ assert.equal(result.status,"probable_from_portal");
+});
