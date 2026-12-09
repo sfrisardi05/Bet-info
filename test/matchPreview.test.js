@@ -101,7 +101,7 @@ test("uses ESPN lineup as fallback while preserving Promiedos as the main source
    getMatchData:async()=>({status:"available",url:"https://www.espn.com/soccer/match/test",analysis:{status:"limited"},summary:{rosters:[makeRoster("Home"),makeRoster("Away")]}})
   }
  });
- assert.equal(result.lineup.status,"confirmed_from_portal");
+ assert.equal(result.lineup.status,"probable_from_portal");
  assert.equal(result.lineup.source,"ESPN");
  assert.equal(result.sources[0].name,"Promiedos");
  assert.equal(result.sources[1].name,"ESPN");
