@@ -10,13 +10,14 @@ test("extracts a match-specific preview from the portal page", () => {
 });
 
 test("keeps probable lineup status when the portal says lineups are not announced", () => {
- const players = Array.from({length:22},(_,i)=>"Player "+(i+1)).join("\n");
- const text = "Line-ups not announced yet\nProbable Lineup\nStarting lineup\n"+players+"\nRelated Matches";
+ const home = Array.from({length:11},(_,i)=>"Home Player "+(i+1)).join("\n");
+ const away = Array.from({length:11},(_,i)=>"Away Player "+(i+1)).join("\n");
+ const text = "Line-ups not announced yet\nProbable Lineup\nStarting lineup\nTeam A\n"+home+"\nTeam B\n"+away+"\nRelated Matches";
  const result = extractLineups(text,"Team A","Team B");
  assert.equal(result.status,"probable_from_portal");
  assert.equal(result.data.length,2);
  assert.equal(result.data[0].startXI.length,11);
- assert.equal(result.data[1].startXI[0].player.name,"Player 12");
+ assert.equal(result.data[1].startXI[0].player.name,"Away Player 1");
 });
 
 test("does not publish an incomplete lineup", () => {
@@ -108,11 +109,19 @@ test("uses ESPN lineup as fallback while preserving Promiedos as the main source
 test("does not label a lineup confirmed just because 22 names were extracted", () => {
  const players=Array.from({length:22},(_,i)=>"Player "+(i+1)).join("\n");
  const result=extractLineups("Starting lineup\n"+players,"Team A","Team B");
- assert.equal(result.status,"probable_from_portal");
+ assert.equal(result.status,"not_published");
 });
 
 test("labels a lineup confirmed only when the source explicitly says it is official", () => {
- const players=Array.from({length:22},(_,i)=>"Player "+(i+1)).join("\n");
- const result=extractLineups("Official line-up confirmed\nStarting lineup\n"+players,"Team A","Team B");
+ const home=Array.from({length:11},(_,i)=>"Home Player "+(i+1)).join("\n");
+ const away=Array.from({length:11},(_,i)=>"Away Player "+(i+1)).join("\n");
+ const result=extractLineups("Official line-up confirmed\nStarting lineup\nTeam A\n"+home+"\nTeam B\n"+away,"Team A","Team B");
  assert.equal(result.status,"confirmed_from_portal");
+});
+
+test("does not split an unlabelled list of 22 players between the two teams", () => {
+ const players=Array.from({length:22},(_,i)=>"Player "+(i+1)).join("\n");
+ const result=extractLineups("Starting lineup\n"+players,"Team A","Team B");
+ assert.equal(result.status,"not_published");
+ assert.deepEqual(result.data,[]);
 });
