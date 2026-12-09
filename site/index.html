@@ -38,12 +38,11 @@ function plain(s){return String(s).replace(/<(script|style|noscript)[^>]*>[\s\S]
 function fixturesFrom(html,date){
  const out=[],re=/<a\b([^>]*href=["']([^"']*\/game\/[^"']+)["'][^>]*)>([\s\S]*?)<\/a>/gi;let m;
  while((m=re.exec(html))){
-  const label=plain(m[3]),x=label.match(/^(\d{1,2}:\d{2})\s+(.+?)\s+VS\s+(.+)$/i);if(!x)continue;
-  const before=plain(html.slice(0,m.index));const ds=[...before.matchAll(/\b(\d{2})\/(\d{2})\b/g)].pop();if(!ds)continue;
-  if(date!==date.slice(0,4)+"-"+ds[2]+"-"+ds[1])continue;
+  const label=plain(m[3]),x=label.match(/^(\d{1,2}:\d{2})\s+(.+?)\s+(?:VS|[-–—])\s+(.+)$/i);if(!x)continue;
   const url=new URL(m[2],PROM).href;if(out.some(a=>a.url===url))continue;
-  const heading=[...before.matchAll(/<div class="[^"]*label_block[^"]*"[^>]*>([\s\S]*?)<\/div>/gi)].pop();
-  out.push({date,time:x[1],home:x[2].trim(),away:x[3].trim(),url,league:heading?plain(heading[1]):"Partido"});
+  const before=html.slice(0,m.index);
+  const heading=[...before.matchAll(/<div class=["'][^"']*label_block[^"']*["'][^>]*>([\s\S]*?)<\/div>/gi)].pop();
+  out.push({date,time:x[1],home:plain(x[2]),away:plain(x[3]),url,league:heading?plain(heading[1]):"Partido"});
  }
  return out;
 }
@@ -78,12 +77,13 @@ async function tryFetch(url,opts={}){
  finally{clearTimeout(timer)}
 }
 async function search(){
- status.textContent="Consultando partidos próximos…";
- root.innerHTML='<div class="panel">Buscando partidos en Promiedos. Si el navegador bloquea una fuente, seguimos sin trabar la página.</div>';
+ status.textContent="Consultando partidos de hoy en Promiedos…";
+ root.innerHTML='<div class="panel">Buscando la agenda de hoy de Promiedos…</div>';
  const today=dateAR();
  let all=[],errors=[];
  try{
-  const sourceHtml=await tryFetch(PROM+"/calendario");
+  const [y,mo,da]=today.split("-");
+   const sourceHtml=await tryFetch(PROM+"/games/"+da+"-"+mo+"-"+y);
   all=fixturesFrom(sourceHtml,today);
  }catch(e){
   errors.push("El navegador no permitió leer Promiedos automáticamente ("+(e.name==="AbortError"?"tiempo agotado":e.message)+").");
