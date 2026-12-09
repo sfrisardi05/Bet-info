@@ -27,7 +27,7 @@ function articleUrl(value) {
     const parsed = new URL(value);
     if (parsed.hostname.endsWith("bing.com") && parsed.pathname.includes("apiclick")) {
       const target = parsed.searchParams.get("url");
-      if (target) return decodeURIComponent(target);
+      if (target) return target;
     }
     return value;
   } catch { return value; }
