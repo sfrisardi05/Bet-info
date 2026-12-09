@@ -190,6 +190,24 @@ function extractAbsences(text) {
   }
   return items;
 }
+function extractRawCommaLineups(text, home, away) {
+  // Preserve a comma-separated XI exactly as the portal publishes it.
+  const lines = String(text || "").split(/\\r?\\n/).map(line => line.trim()).filter(Boolean);
+  const find = team => {
+    const line = lines.find(value => value.toLowerCase().startsWith(team.toLowerCase()) &&
+      /^(?:starting\\s+xi|starting\\s+line[ -]?up|alineaci[oó]n(?:\\s+probable)?|formaci[oó]n(?:\\s+probable)?|titulares)\\s*[:：-]/i.test(value.slice(team.length).trim()));
+    if (!line) return "";
+    const colon = line.search(/[:：-]/);
+    return colon < 0 ? "" : line.slice(colon + 1).trim().replace(/[.。]$/, "");
+  };
+  const homeXI = find(home), awayXI = find(away);
+  if (!homeXI && !awayXI) return null;
+  return {
+    status: /confirmed|official|confirmad[oa]|oficial/i.test(String(text || "")) ? "confirmed_from_portal" : "probable_from_portal",
+    source: "Portal deportivo",
+    raw: { home: homeXI, away: awayXI }
+  };
+}
 async function extractArticleLineups(articles, home, away, fetchImpl = fetch) {
   const normalizeTeam = value => String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   const homeKey = normalizeTeam(home), awayKey = normalizeTeam(away);
@@ -211,8 +229,10 @@ async function extractArticleLineups(articles, home, away, fetchImpl = fetch) {
         if (pageText.length > articleText.length) articleText = pageText;
       }
     } catch { /* Search-result summary can still contain a usable partial XI. */ }
+    const raw = extractRawCommaLineups(articleText, home, away);
+    if (raw) return { ...raw, source: article.source || article.domain || "Portal deportivo", sourceUrl: article.url };
     const found = extractLineups(articleText, home, away);
-    if (found.status !== 'not_published') return { ...found, source: article.source || article.domain || 'Portal deportivo', sourceUrl: article.url };
+    if (found.status !== "not_published") return { ...found, source: article.source || article.domain || "Portal deportivo", sourceUrl: article.url };
   }
   return { status: 'not_published', data: [] };
 }
@@ -231,7 +251,7 @@ async function buildMatchPreview({ date, competition, homeTeam, awayTeam, url, f
   const text = page.text || plain(page.html || "");
   const portalPreview = extractPreview(text, homeTeam, awayTeam);
   const spanishAnalysis = extractSpanishAnalysis(portalPreview, homeTeam, awayTeam);
-  let lineup = extractLineups(text, homeTeam, awayTeam);
+  let lineup = extractRawCommaLineups(text, homeTeam, awayTeam) || extractLineups(text, homeTeam, awayTeam);
   const absences = extractAbsences(text);
   let articles = [];
   try {
@@ -269,4 +289,4 @@ async function buildMatchPreview({ date, competition, homeTeam, awayTeam, url, f
   if (espn?.status === "available") sources.push({ name: "ESPN", url: espn.url });
   return { lineup, injuries, analysis, sources: [...sources, ...extractNewsEvidence(articles)], espnError };
 }
-module.exports = { buildMatchPreview, extractPreview, extractLineups, extractEspnLineups, extractAbsences, extractNewsEvidence, extractArticleLineups, extractSpanishAnalysis };
+module.exports = { buildMatchPreview, extractPreview, extractLineups, extractEspnLineups, extractAbsences, extractNewsEvidence, extractArticleLineups, extractSpanishAnalysis, extractRawCommaLineups };
