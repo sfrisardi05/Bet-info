@@ -7,7 +7,7 @@ test("maps supported football competitions from portal headings", () => {
  assert.equal(competitionFor("Premier League").leagueId, 39);
  assert.equal(competitionFor("La Liga").leagueId, 140);
  assert.equal(competitionFor("Liga Profesional Argentina").leagueId, 128);
- assert.equal(competitionFor("Friendly").leagueId, undefined);
+ assert.equal(competitionFor("Friendly"), null);
 });
 
 test("discovers only scheduled supported matches from a portal fixture page", async () => {
