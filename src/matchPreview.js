@@ -95,9 +95,10 @@ function extractLineups(text, home, away) {
     const secondNames = extractNames(section.slice(secondStart)).slice(0, 11);
     // At least one identified player per team is enough to show a partial lineup.
     if (!firstNames.length || !secondNames.length) continue;
-    const headingAndSection = headings[index][0] + " " + section;
+    const precedingContext = text.slice(Math.max(0, headings[index].index - 100), headings[index].index);
+    const headingAndSection = precedingContext + " " + headings[index][0] + " " + section;
     const sectionConfirmed = /confirmed line[ -]?up|official line[ -]?up|line[ -]?up confirmed|alineaci[oó]n confirmada|once confirmado|formaci[oó]n oficial|titulares confirmados/i.test(headingAndSection);
-    const sectionPossible = /possible\s+(?:starting\s+)?line[ -]?up|possible xi|posible\s+(?:formaci[oó]n|alineaci[oó]n|once)/i.test(headingAndSection);
+    const sectionPossible = /possible\\s+(?:starting\\s+)?line[ -]?up|possible xi|posible\s+(?:formaci[oó]n|alineaci[oó]n|once)/i.test(headingAndSection);
     const sectionProbable = /probable\s+(?:line[ -]?up|xi)|formaci[oó]n probable|alineaci[oó]n probable|once probable/i.test(headingAndSection);
     const certainty = sectionConfirmed ? "confirmed" : sectionPossible ? "possible" : sectionProbable ? "probable" : "unconfirmed";
     const byTeam = homeFirst
