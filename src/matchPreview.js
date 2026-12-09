@@ -163,7 +163,11 @@ async function buildMatchPreview({ date, competition, homeTeam, awayTeam, url, f
       if (espn?.status === "unavailable") espnError = espn.error || "ESPN no entregó datos comparables.";
     } catch (error) { espnError = error.message; }
   }
-  if (lineup.status === "not_published" && espn?.status === "available") {\n    const espnLineup = extractEspnLineups(espn.summary, homeTeam, awayTeam);\n    if (espnLineup.status !== "not_published") lineup = espnLineup;\n  }\n  const analysis = espn?.analysis?.status === "portal_based" || espn?.analysis?.status === "limited"
+  if (lineup.status === "not_published" && espn?.status === "available") {
+    const espnLineup = extractEspnLineups(espn.summary, homeTeam, awayTeam);
+    if (espnLineup.status !== "not_published") lineup = espnLineup;
+  }
+  const analysis = espn?.analysis?.status === "portal_based" || espn?.analysis?.status === "limited"
     ? { ...espn.analysis, sourceCount: 1 + articles.length }
     : spanishAnalysis ? {
       status: "portal_based", scenario: spanishAnalysis.scenario,
