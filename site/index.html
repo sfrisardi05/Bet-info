@@ -65,22 +65,25 @@ async function lineupSearch(m){
  }));
  const items=results.flat().slice(0,8);
  if(!items.length)return '<p class="small">Formación no disponible por ahora.</p>';
- const combined=items.map(x=>plain(x.title+' '+x.description)).join('\\n');
  const findXI=team=>{
-  const safe=team.replace(/[.*+?^${}()|[\\]\\\\]/g,'\\\\ const items=results.flat().slice(0,5);
- if(!items.length)return '<p class="small">Los buscadores no permitieron lectura automática desde el navegador. No se pudieron leer resultados automáticamente desde el navegador.</p>';
- return '<ul>'+items.map(x=>'<li><b>'+esc(x.title)+'</b><div class="small">'+esc(x.source)+' · '+esc(x.description).slice(0,160)+'</div></li>').join('')+'</ul><p class="small">Resultados para revisar: no equivalen a una formación confirmada.</p>';');
-  const re=new RegExp('(?:^|[\\\\n.!?]\\\\s*)'+safe+'\\\\s*(?:\\\\((?:probable|possible|confirmed|titulares)\\\\))?\\\\s*(?:starting\\\\s*xi|starting\\\\s*line[ -]?up|alineaci[oó]n(?:\\\\s+probable)?|formaci[oó]n(?:\\\\s+probable)?|titulares)?\\\\s*[:：-]\\\\s*([^\\\\n.!?]{25,420})','i');
-  const match=combined.match(re);
-  if(!match)return [];
-  const names=match[1].split(/[,;|]/).map(v=>v.trim()).filter(v=>v.length>2&&v.length<45);
-  return [...new Set(names)].slice(0,11);
+  for(const item of items){
+   const text=plain(item.title+' '+item.description);
+   const at=text.toLowerCase().indexOf(team.toLowerCase());
+   if(at<0)continue;
+   const tail=text.slice(at+team.length).trim();
+   const match=tail.match(/^(?:starting\s*xi|starting\s*line[ -]?up|alineaci[oó]n(?:\s+probable)?|formaci[oó]n(?:\s+probable)?|titulares)?\s*[:：-]\s*([^.!?]{25,420})/i);
+   if(!match)continue;
+   const names=match[1].split(/[,;|]/).map(v=>v.trim()).filter(v=>v.length>2&&v.length<45);
+   const unique=[...new Set(names)].slice(0,11);
+   if(unique.length>=7)return unique;
+  }
+  return [];
  };
  const homeXI=findXI(m.home),awayXI=findXI(m.away);
  if(homeXI.length>=7&&awayXI.length>=7){
   return '<p><b>'+esc(m.home)+':</b> '+homeXI.map(esc).join(', ')+'.</p><p><b>'+esc(m.away)+':</b> '+awayXI.map(esc).join(', ')+'.</p><p class="small">Formación tentativa extraída de noticias; puede cambiar hasta la confirmación oficial.</p>';
  }
- return '<p><b>Formación no disponible</b></p><p class="small">Encontramos noticias, pero no una lista clara y verificable de titulares para ambos equipos. No inventamos nombres.</p>';
+ return '<p><b>Formación no disponible</b></p><p class="small">No encontramos una lista clara y verificable de titulares para ambos equipos. No inventamos nombres.</p>';
 }
 function matchCard(m,i){
  const d=new Date(m.date+"T"+m.time+":00-03:00");
