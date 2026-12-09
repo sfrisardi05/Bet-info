@@ -1,5 +1,5 @@
 const fs = require("node:fs");
-const { getDailyFixtures } = require("./providers/rotascore");
+const { getDailyFixtures } = require("./providers/promiedos");
 
 function buenosAiresDate() {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -12,7 +12,7 @@ function buenosAiresDate() {
 async function main() {
   const date = process.env.MATCH_DATE || buenosAiresDate();
   const maxMatches = Math.max(1, Math.min(Number(process.env.MAX_MATCHES || 3), 5));
-  console.log(`Bet-info | Previas desde portales gratuitos | ${date} (hora Argentina)`);
+  console.log(`Bet-info | Previas desde Promiedos | ${date} (hora Argentina)`);
   let fixtures = [], fixtureSourceStatus = "available", fixtureSourceError = null;
   try {
     const result = await getDailyFixtures({ date });
@@ -20,7 +20,7 @@ async function main() {
   } catch (error) {
     fixtureSourceStatus = "unavailable";
     fixtureSourceError = error.message;
-    console.log("No se pudo consultar el calendario de Rotascore: " + error.message);
+    console.log("No se pudo consultar el calendario de Promiedos: " + error.message);
   }
   fixtures = fixtures.filter(item => item.kickoff && item.url)
     .sort((a, b) => String(a.kickoff).localeCompare(String(b.kickoff)));
