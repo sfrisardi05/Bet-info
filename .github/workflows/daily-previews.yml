@@ -22,6 +22,10 @@ on:
   schedule:
     - cron: "*/10 * * * *"
 
+concurrency:
+  group: bet-info-pages
+  cancel-in-progress: true
+
 jobs:
   daily-previews:
     permissions:
