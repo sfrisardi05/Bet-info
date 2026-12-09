@@ -80,6 +80,18 @@ jobs:
               print("HTML bytes:", len(source), "game anchors:", len(parser.items))
               print("HTML title:", re.findall(r"<title[^>]*>(.*?)</title>", source, re.I|re.S)[:1])
               print("SCRIPT TAGS:", re.findall(r"<script[^>]+(?:src|type)=[^>]+>", source, re.I)[:25])
+              nd = re.search(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', source, re.S)
+              if nd:
+                  page = json.loads(nd.group(1)).get("props", {}).get("pageProps", {})
+                  print("PAGEPROPS KEYS:", list(page.keys()))
+                  data = page.get("data", {})
+                  print("DATA TYPE/KEYS:", type(data).__name__, list(data.keys()) if isinstance(data, dict) else "")
+                  leagues = data.get("leagues", []) if isinstance(data, dict) else []
+                  print("LEAGUES COUNT:", len(leagues))
+                  for league in leagues[:4]:
+                      games = league.get("games", [])
+                      print("LEAGUE SAMPLE:", league.get("name"), "games:", len(games), "first game:", games[0] if games else None)
+
               for term in ["fixture", "matches", "partidos", "game", "events", "__NEXT_DATA__", "application/json"]:
                   hits = [m.start() for m in re.finditer(term, source, re.I)][:5]
                   print("TERM", term, "positions", hits)
