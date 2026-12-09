@@ -44,3 +44,15 @@ test("uses only the nearest competition heading and does not inherit an old leag
   assert.equal(matches[1].competition.name, "FIFA Intercontinental Cup");
   assert.equal(matches[1].competition.leagueId, null);
 });
+
+test("reads the competition from Promiedos calendar label blocks", () => {
+  const html = [
+    "<p>09/12</p>",
+    '<div class="label_block_3__abc label_block__def">FIFA Intercontinental Cup</div>',
+    '<a href="/game/palmeiras-toluca/xyz">11:00 Palmeiras VS Toluca</a>'
+  ].join("");
+  const matches = extractFixtures(html, "2026-12-09");
+  assert.equal(matches.length, 1);
+  assert.equal(matches[0].competition.name, "FIFA Intercontinental Cup");
+  assert.equal(matches[0].competition.leagueId, null);
+});
