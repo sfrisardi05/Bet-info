@@ -71,7 +71,7 @@ function extractSpanishAnalysis(text, home, away) {
 function extractLineups(text, home, away) {
   // Promiedos and other portals may publish partial XIs under Spanish or English headings.
   // Show any team-attributed names found; certainty is explicit and conservative.
-  const heading = /(?:formaci[oó]n(?:es)?|alineaci[oó]n(?:es)?|once inicial|titulares|starting\s+(?:line[ -]?up|xi)|probable\s+(?:line[ -]?up|xi)|possible\s+(?:starting\s+)?line[ -]?up|official\s+(?:line[ -]?up|xi)|confirmed\s+(?:line[ -]?up|xi)|line[ -]?ups?)/gi;
+  const heading = /(?:formaci[oó]n(?:es)?|alineaci[oó]n(?:es)?|once inicial|titulares|starting\s+(?:line[ -]?up|xi)|probable\s+(?:line[ -]?up|xi)|possible\s+(?:starting\s+)?line[ -]?up|possible\s+(?:starting\s+)?line[ -]?up|official\s+(?:line[ -]?up|xi)|confirmed\s+(?:line[ -]?up|xi)|line[ -]?ups?)/gi;
   const headings = [...text.matchAll(heading)];
   if (!headings.length) return { status: "not_published", data: [] };
   const ignored = /^(?:formaci[oó]n(?:es)?|alineaci[oó]n(?:es)?|once inicial|titulares|line[ -]?ups?|starting\s+(?:line[ -]?up|xi)|probable\s+(?:line[ -]?up|xi)|possible\s+(?:starting\s+)?line[ -]?up|missing players|no missing players|team matches|form|related matches|show more|home|away|suplentes|banco|bench|goalkeepers?|defenders?|midfielders?|forwards?|match information)$/i;
