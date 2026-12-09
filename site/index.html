@@ -32,6 +32,10 @@ function researchView(a){
 }
 function analysisView(m){
  const a=m.analysis||{};
+ if(a.status==="portal_based"){
+  const factors=arr(a.factors).map(x=>'<li>'+esc(x)+'</li>').join('');
+  return '<div class="analysis-box"><b>Lectura basada en portales deportivos</b><p>'+esc(a.scenario||"")+'</p><span class="tag">Confianza: '+esc(a.confidence||"baja")+'</span></div>'+(factors?'<div class="section"><h2>Qué pesa en el análisis</h2><ul>'+factors+'</ul></div>':"")+'<p class="small">'+esc(a.method||"")+' '+esc(a.note||"")+'</p>';
+ }
  if(a.status==="limited")return (a.scenario?'<div class="analysis-box"><p>'+esc(a.scenario)+'</p></div>':"");
  if(a.status!=="estimated")return "";
  const recent=(label,x)=>x?'<div class="analysis-box"><b>'+esc(label)+'</b><div class="small">Últimos '+esc(x.matches)+' partidos · Forma: '+esc(x.form||"") +'</div><div>Goles a favor: <b>'+esc(x.goalsFor)+'</b></div><div>Goles en contra: <b>'+esc(x.goalsAgainst)+'</b></div><div class="small">'+esc(x.wins)+' G · '+esc(x.draws)+' E · '+esc(x.losses)+' P</div></div>':"";
