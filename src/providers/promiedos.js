@@ -66,7 +66,7 @@ function extractFixtures(html, date) {
     const before = plain(beforeHtml);
     const fixtureDate = dateFromContext(before, Number(date.slice(0, 4)));
     if (fixtureDate !== date) continue;
-    const headings = [...beforeHtml.matchAll(/<h[1-6][^>]*>([\\s\\S]*?)<\\/h[1-6]>/gi)];
+    const headings = [...beforeHtml.matchAll(/<h[1-6][^>]*>([\s\S]*?)<\/h[1-6]>/gi)];
     const currentHeading = headings.length ? plain(headings[headings.length - 1][1]) : "";
     const competition = competitionFromContext(currentHeading);
     if (!competition) continue;
