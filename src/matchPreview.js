@@ -69,7 +69,7 @@ function extractSpanishAnalysis(text, home, away) {
   return { scenario: scenario.trim(), factors: facts, confidence: facts.length >= 3 ? "media" : "baja" };
 }
 function extractLineups(text, home, away) {
-  const heading = /(?:starting\s+(?:line[ -]?up|xi)|probable\s+(?:line[ -]?up|xi)|possible\s+(?:line[ -]?up|xi)|line[ -]?ups?)/gi;
+  const heading = /(?:(?:starting|probable|possible|official|confirmed)\s+(?:line[ -]?up|xi)|(?:confirmed|official)\s+line[ -]?up|line[ -]?up\s+confirmed|line[ -]?ups?)/gi;
   const headings = [...text.matchAll(heading)];
   if (!headings.length) return { status: "not_published", data: [] };
   const ignored = /^(line[ -]?ups?|starting\s+(?:line[ -]?up|xi)|probable\s+(?:line[ -]?up|xi)|missing players|no missing players|team matches|form|related matches|show more|home|away|substitutes|bench|goalkeepers?|defenders?|midfielders?|forwards?|match information)$/i;
@@ -96,7 +96,7 @@ function extractLineups(text, home, away) {
     if (firstNames.length !== 11 || secondNames.length !== 11) continue;
     const notAnnounced = /line.?ups? not announced yet|teams? not announced|line.?up pending/i.test(text);
     const sectionConfirmed = /confirmed line[ -]?up|official line[ -]?up|line[ -]?up confirmed|alineaci[oó]n confirmada|once confirmado|formaci[oó]n oficial|titulares confirmados/i.test(section);
-    const sectionPossible = /possible\\s+(?:starting\\s+)?line[ -]?up|possible xi|posible\\s+(?:formaci[oó]n|alineaci[oó]n|once)/i.test(headings[index][0] + " " + section);
+    const sectionPossible = /possible\s+(?:starting\s+)?line[ -]?up|possible xi|posible\s+(?:formaci[oó]n|alineaci[oó]n|once)/i.test(headings[index][0] + " " + section);
     const certainty = sectionConfirmed ? "confirmed" : sectionPossible ? "possible" : "probable";
     const byTeam = homeFirst
       ? [{ team: home, names: firstNames }, { team: away, names: secondNames }]
