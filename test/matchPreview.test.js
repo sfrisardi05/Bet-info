@@ -104,3 +104,15 @@ test("uses ESPN lineup as fallback while preserving Promiedos as the main source
  assert.equal(result.sources[0].name,"Promiedos");
  assert.equal(result.sources[1].name,"ESPN");
 });
+
+test("does not label a lineup confirmed just because 22 names were extracted", () => {
+ const players=Array.from({length:22},(_,i)=>"Player "+(i+1)).join("\n");
+ const result=extractLineups("Starting lineup\n"+players,"Team A","Team B");
+ assert.equal(result.status,"probable_from_portal");
+});
+
+test("labels a lineup confirmed only when the source explicitly says it is official", () => {
+ const players=Array.from({length:22},(_,i)=>"Player "+(i+1)).join("\n");
+ const result=extractLineups("Official line-up confirmed\nStarting lineup\n"+players,"Team A","Team B");
+ assert.equal(result.status,"confirmed_from_portal");
+});
