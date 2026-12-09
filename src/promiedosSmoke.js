@@ -11,7 +11,7 @@ function buenosAiresDate() {
 (async () => {
   const date = process.env.MATCH_DATE || buenosAiresDate();
   try {
-    const response = await fetch(BASE + "/games/" + date, { signal: AbortSignal.timeout(15000) });
+    const response = await fetch(BASE + "/games/today", { signal: AbortSignal.timeout(15000) });
     console.log("PROMIEDOS_API_HTTP=" + response.status);
     if (!response.ok) throw new Error("Promiedos API respondió HTTP " + response.status);
     const data = await response.json();
