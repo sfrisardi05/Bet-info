@@ -22,10 +22,10 @@ a{color:var(--accent);overflow-wrap:anywhere}.links{display:flex;gap:14px;flex-w
 footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 </style></head>
 <body>
-<header><h1>Bet-info</h1><p>Partidos que empiezan en la próxima hora y formaciones disponibles.</p></header>
+<header><h1>Bet-info</h1><p>Partidos de hoy y formaciones disponibles.</p></header>
 <main>
-<div class="toolbar"><span id="status" class="meta">Buscando partidos próximos…</span></div>
-<div id="results"><div class="panel">Buscando los partidos que están por comenzar…</div></div>
+<div class="toolbar"><span id="status" class="meta">Cargando agenda de hoy…</span></div>
+<div id="results"><div class="panel">Cargando todos los partidos de hoy…</div></div>
 <footer>Fuentes públicas. Las formaciones se muestran como confirmadas, probables o sin confirmar según lo que publique cada fuente.</footer>
 </main>
 <script>
@@ -64,8 +64,8 @@ async function lineupSearch(m){
   }catch{return []}
  }));
  const items=results.flat().slice(0,5);
- if(!items.length)return '<p class="small">Los buscadores no permitieron lectura automática desde el navegador. Los enlaces directos siguen disponibles abajo.</p>';
- return '<ul>'+items.map(x=>'<li><a target="_blank" rel="noopener" href="'+esc(x.url)+'">'+esc(x.title)+'</a><div class="small">'+esc(x.source)+' · '+esc(x.description).slice(0,160)+'</div></li>').join('')+'</ul><p class="small">Resultados para revisar: no equivalen a una formación confirmada.</p>';
+ if(!items.length)return '<p class="small">Los buscadores no permitieron lectura automática desde el navegador. No se pudieron leer resultados automáticamente desde el navegador.</p>';
+ return '<ul>'+items.map(x=>'<li><b>'+esc(x.title)+'</b><div class="small">'+esc(x.source)+' · '+esc(x.description).slice(0,160)+'</div></li>').join('')+'</ul><p class="small">Resultados para revisar: no equivalen a una formación confirmada.</p>';
 }
 function matchCard(m,i){
  const d=new Date(m.date+"T"+m.time+":00-03:00");
