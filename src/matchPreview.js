@@ -13,6 +13,58 @@ function extractPreview(text, home, away) {
   return text.slice(from, end).split("\n").map(line => line.trim()).filter(Boolean)
     .filter(line => !/^(show more|who wins\?|share|add favorite)$/i.test(line)).join(" ");
 }
+function extractSpanishAnalysis(text, home, away) {
+  const facts = [], stats = {};
+  const lower = text.toLowerCase();
+  for (const team of [home, away]) {
+    const at = lower.indexOf(team.toLowerCase());
+    if (at < 0) continue;
+    const fragment = text.slice(at, at + 240);
+    const unbeaten = fragment.match(/(?:are|is) unbeaten in their last (\d+) matches/i);
+    const form = fragment.match(/have won (\d+), drawn (\d+), and lost (\d+) of their last (\d+)/i);
+    if (unbeaten) {
+      stats[team] = stats[team] || {};
+      stats[team].unbeaten = Number(unbeaten[1]);
+      facts.push(team + " llega invicto en sus últimos " + unbeaten[1] + " partidos.");
+    } else if (form) {
+      stats[team] = stats[team] || {};
+      stats[team].wins = Number(form[1]); stats[team].draws = Number(form[2]);
+      stats[team].losses = Number(form[3]); stats[team].matches = Number(form[4]);
+      stats[team].points = stats[team].wins * 3 + stats[team].draws;
+      facts.push(team + " consiguió " + form[1] + " victorias, " + form[2] + " empates y " + form[3] + " derrotas en sus últimos " + form[4] + " partidos.");
+    }
+  }
+  const goals = text.match(/Over their last (\d+) matches, (.+?) have averaged ([\d.]+) goals scored and ([\d.]+) conceded per game; (.+?) have averaged ([\d.]+) and ([\d.]+)/i);
+  if (goals && goals[2].toLowerCase().includes(home.toLowerCase()) && goals[5].toLowerCase().includes(away.toLowerCase())) {
+    stats[home] = { ...(stats[home] || {}), goalsFor: Number(goals[3]), goalsAgainst: Number(goals[4]) };
+    stats[away] = { ...(stats[away] || {}), goalsFor: Number(goals[6]), goalsAgainst: Number(goals[7]) };
+    facts.push("En los últimos " + goals[1] + " partidos, " + home + " promedió " + goals[3] + " goles a favor y " + goals[4] + " en contra; " + away + " promedió " + goals[6] + " a favor y " + goals[7] + " en contra.");
+  }
+  const h2h = text.match(/last (\d+) meetings between the sides averaged ([\d.]+) goals per game/i);
+  if (h2h) facts.push("Los últimos " + h2h[1] + " enfrentamientos registraron un promedio de " + h2h[2] + " goles por partido.");
+  const table = text.match(/(.+?) are (\d+)(?:st|nd|rd|th) in the table with (\d+) points from (\d+) games, while (.+?) sit (\d+)(?:st|nd|rd|th) on (\d+) points from (\d+) games/i);
+  if (table && table[1].toLowerCase().includes(home.toLowerCase()) && table[5].toLowerCase().includes(away.toLowerCase())) {
+    facts.push("En la tabla, " + home + " está " + table[2] + "º con " + table[3] + " puntos en " + table[4] + " partidos; " + away + " ocupa el " + table[6] + "º lugar con " + table[7] + " puntos en " + table[8] + " encuentros.");
+  }
+  if (!facts.length) return null;
+  const h = stats[home] || {}, a = stats[away] || {};
+  let scenario = "";
+  if (Number.isFinite(h.goalsFor) && Number.isFinite(a.goalsAgainst) && Number.isFinite(a.goalsFor) && Number.isFinite(h.goalsAgainst)) {
+    const homeEdge = h.goalsFor - a.goalsAgainst;
+    const awayEdge = a.goalsFor - h.goalsAgainst;
+    if (homeEdge > awayEdge + 0.25) scenario = "El cruce de ataque y defensa favorece al local: viene convirtiendo a un ritmo superior al que concede el visitante. ";
+    else if (awayEdge > homeEdge + 0.25) scenario = "El cruce de ataque y defensa favorece al visitante: su producción ofensiva supera mejor el nivel de goles que concede el local. ";
+    else scenario = "Los promedios de ataque y defensa son parejos; no aparece una ventaja clara en ese aspecto. ";
+  }
+  if (Number.isFinite(h.points) && Number.isFinite(a.points)) {
+    if (h.points > a.points) scenario += "La forma reciente también favorece al local por puntos obtenidos; si sostiene ese ritmo, puede llevar la iniciativa. ";
+    else if (a.points > h.points) scenario += "La forma reciente favorece al visitante por puntos obtenidos; puede competir con confianza si mantiene esa eficacia. ";
+    else scenario += "La forma reciente está equilibrada, por lo que el desarrollo puede ser cambiante. ";
+  }
+  if (!scenario) scenario = "Los datos recientes aportan contexto, pero no marcan una ventaja contundente. La eficacia en las áreas y las alineaciones definitivas pueden inclinar el partido. ";
+  else scenario += "La lectura es orientativa: las alineaciones definitivas y las bajas confirmadas pueden modificar el escenario.";
+  return { scenario: scenario.trim(), factors: facts, confidence: facts.length >= 3 ? "media" : "baja" };
+}
 function extractLineups(text, home, away) {
   const start = text.toLowerCase().lastIndexOf("starting lineup");
   if (start < 0) return { status: "unavailable", data: [] };
@@ -36,7 +88,7 @@ function extractLineups(text, home, away) {
     ]
   };
 }
-function extractAbsences(text, home, away) {
+function extractAbsences(text) {
   const start = text.toLowerCase().lastIndexOf("missing players");
   if (start < 0) return [];
   const tail = text.slice(start + "missing players".length);
@@ -45,9 +97,8 @@ function extractAbsences(text, home, away) {
   if (/no missing players/i.test(section)) return [];
   const items = [];
   for (const line of section.split("\n").map(x => x.trim()).filter(Boolean)) {
-    const match = line.match(/^(.{2,50}?)\s+(Injured|Suspended|Doubtful|Unavailable|In doubt)\s*:?\s*(.*)$/i);
+    const match = line.match(/^(.+?)(?:\s+\d+\s+matches missed)?\s+(Injured|Suspended|Doubtful|Unavailable|In doubt)\s*:?\s*(.*)$/i);
     if (!match) continue;
-    const reason = (match[1] + " " + match[3]).trim();
     const player = match[1].trim();
     items.push({ team: { name: "Equipo por confirmar" }, player: { name: player, reason: match[2] + (match[3] ? ": " + match[3] : "") }, certainty: "reported_by_portal", source: "Rotascore" });
   }
@@ -55,11 +106,8 @@ function extractAbsences(text, home, away) {
 }
 function extractNewsEvidence(articles = []) {
   return articles.slice(0, 8).map(item => ({
-    name: item.source || "Portal deportivo",
-    url: item.url,
-    title: item.title,
-    publishedAt: item.publishedAt || null,
-    summary: plain(item.rssDescription || "").slice(0, 300)
+    name: item.source || "Portal deportivo", url: item.url, title: item.title,
+    publishedAt: item.publishedAt || null, summary: plain(item.rssDescription || "").slice(0, 300)
   }));
 }
 async function buildMatchPreview({ competition, homeTeam, awayTeam, url, fixtureId, providers = {} }) {
@@ -67,27 +115,21 @@ async function buildMatchPreview({ competition, homeTeam, awayTeam, url, fixture
   const searchNews = providers.searchLineupNews || searchLineupNews;
   const page = await getPage(url || fixtureId);
   const text = page.text || plain(page.html || "");
-  const scenario = extractPreview(text, homeTeam, awayTeam);
+  const portalPreview = extractPreview(text, homeTeam, awayTeam);
+  const spanishAnalysis = extractSpanishAnalysis(portalPreview, homeTeam, awayTeam);
   const lineup = extractLineups(text, homeTeam, awayTeam);
-  const absences = extractAbsences(text, homeTeam, awayTeam);
+  const absences = extractAbsences(text);
   let articles = [];
   try {
     const result = await searchNews(competition, homeTeam, awayTeam, { limit: 8 });
     articles = result.items || [];
-  } catch { /* The match portal remains the primary source if news search is unavailable. */ }
-  const facts = scenario ? scenario.split(/(?<=[.!?])\s+/).filter(x => x.length > 35).slice(0, 5) : [];
-  const analysis = scenario ? {
-    status: "portal_based",
-    scenario,
-    factors: facts.slice(0, 4),
-    confidence: facts.length >= 3 ? "media" : "baja",
-    sourceCount: 1 + articles.length,
-    note: null
+  } catch { /* Rotascore remains the primary source if the secondary search is unavailable. */ }
+  const analysis = spanishAnalysis ? {
+    status: "portal_based", scenario: spanishAnalysis.scenario,
+    factors: spanishAnalysis.factors, confidence: spanishAnalysis.confidence,
+    sourceCount: 1 + articles.length
   } : { status: "unavailable", scenario: null, factors: [], confidence: "baja" };
   const injuries = { status: absences.length ? "reported_by_portal" : "unavailable", source: absences.length ? "Rotascore" : null, data: absences };
-  return {
-    lineup, injuries, analysis,
-    sources: [{ name: "Rotascore", url: page.url || url }, ...extractNewsEvidence(articles)]
-  };
+  return { lineup, injuries, analysis, sources: [{ name: "Rotascore", url: page.url || url }, ...extractNewsEvidence(articles)] };
 }
-module.exports = { buildMatchPreview, extractPreview, extractLineups, extractAbsences, extractNewsEvidence };
+module.exports = { buildMatchPreview, extractPreview, extractLineups, extractAbsences, extractNewsEvidence, extractSpanishAnalysis };
