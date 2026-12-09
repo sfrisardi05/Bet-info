@@ -1,74 +1,48 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { buildMatchPreview } = require("../src/matchPreview");
-const emptyApi = { getLineups: async () => ({data:[]}), getInjuries: async () => ({data:[]}), searchLineupNews: async () => ({items:[],source:"Portales"}) };
+const { buildMatchPreview, extractPreview, extractLineups, extractAbsences } = require("../src/matchPreview");
 
-test("match previews do not call API-Football", async () => {
- const calls=[];
- const result=await buildMatchPreview({fixtureId:123,competition:{leagueId:39},homeTeam:"Team A",awayTeam:"Team B",providers:{
-  searchLineupNews:async()=>({items:[],source:"Portales"}),
-  getLineups:async()=>{calls.push("lineups");return {data:[{team:"Team A"}]};},
-  getInjuries:async()=>{calls.push("injuries");return {data:[{player:"Player A"}]};},
-  getRecentFixtures:async()=>{calls.push("recent");return {data:[]};}
- }});
- assert.deepEqual(calls,[]);
- assert.equal(result.lineup.status,"unavailable");
- assert.equal(result.injuries.status,"unavailable");
+test("extracts a match-specific preview from the portal page", () => {
+ const text = "Arsenal vs Real Madrid preview\nArsenal are 7th in the table with 11 points. Real Madrid have won three of their last five. The last meetings averaged 2.0 goals.\nMatch information";
+ const preview = extractPreview(text, "Arsenal", "Real Madrid");
+ assert.match(preview, /Arsenal are 7th/);
+ assert.match(preview, /Real Madrid have won/);
 });
 
-test("uses portal claims for probable lineups and reported absences", async () => {
- const result=await buildMatchPreview({fixtureId:456,competition:{leagueId:39},homeTeam:"Team A",awayTeam:"Team B",providers:{
-  ...emptyApi,
-  searchLineupNews:async()=>({items:[{title:"Posible equipo",url:"https://medio.example/nota"}]}),
-  analyzeNewsArticles:async()=>[1,2].map(n=>({analysisStatus:"analyzed",evidenceSource:{name:"Medio "+n,url:"https://medio"+n+".example/nota",publishedAt:new Date().toISOString()},claims:[
-   {player:"Jugador A",team:"Team A",claimType:"starter",saysStarter:true,summary:"Sería titular"},
-   {player:"Jugador B",team:"Team B",claimType:"injury",summary:"Está lesionado"}
-  ]}))
- }});
- assert.equal(result.lineup.status,"probable_from_portals");assert.equal(result.lineup.data[0].startXI[0].player.certainty,"probable");
- assert.equal(result.injuries.status,"reported_by_portals");assert.equal(result.injuries.data[0].player.name,"Jugador B");
+test("keeps probable lineup status when the portal says lineups are not announced", () => {
+ const players = Array.from({length:22},(_,i)=>"Player "+(i+1)).join("\n");
+ const text = "Line-ups not announced yet\nProbable Lineup\nStarting lineup\n"+players+"\nRelated Matches";
+ const result = extractLineups(text,"Team A","Team B");
+ assert.equal(result.status,"probable_from_portal");
+ assert.equal(result.data.length,2);
+ assert.equal(result.data[0].startXI.length,11);
+ assert.equal(result.data[1].startXI[0].player.name,"Player 12");
 });
 
-test("does not invent lineup data without evidence", async () => {
- const result=await buildMatchPreview({fixtureId:789,competition:{leagueId:39},homeTeam:"Team A",awayTeam:"Team B",providers:{...emptyApi,getLineups:async()=>{throw new Error("API unavailable");}}});
- assert.equal(result.lineup.status,"unavailable");assert.equal(result.lineup.source,null);assert.deepEqual(result.lineup.data,[]);
+test("does not publish an incomplete lineup", () => {
+ const result=extractLineups("Starting lineup\nPlayer 1\nPlayer 2","Team A","Team B");
+ assert.equal(result.status,"unavailable");
+ assert.deepEqual(result.data,[]);
 });
 
-test("sends portal articles to AI analyzer", async () => {
- let received=[];
- const result=await buildMatchPreview({fixtureId:321,competition:{leagueId:39},homeTeam:"Team A",awayTeam:"Team B",providers:{
-  ...emptyApi,searchLineupNews:async()=>({items:[{title:"Posible equipo",url:"https://www.espn.com/noticia"}]}),
-  analyzeNewsArticles:async articles=>{received=articles;return [{analysisStatus:"analyzed",claims:[{player:"Jugador A",claimType:"starter"}]}];}
- }});
- assert.equal(received.length,1);assert.equal(result.aiAnalysisStatus,"completed");
+test("extracts portal-reported absences", () => {
+ const result=extractAbsences("Missing Players\nRodrygo Injured: Cruciate Ligament Injury\nStarting lineup\nPlayer A","Team A","Team B");
+ assert.equal(result.length,1);
+ assert.equal(result[0].player.name,"Rodrygo");
+ assert.match(result[0].player.reason,/Cruciate Ligament/);
 });
 
-test("analysis remains unavailable rather than falling back to API statistics", async () => {
- const calls=[];
- const result=await buildMatchPreview({fixtureId:654,competition:{leagueId:2},homeTeam:"Team A",awayTeam:"Team B",homeTeamId:10,awayTeamId:20,leagueId:2,season:2026,providers:{
-  ...emptyApi,
-  getRecentFixtures:async()=>{calls.push("recent");return {data:[]};},
-  getHeadToHead:async()=>{calls.push("h2h");return {data:[]};},
-  getStandings:async()=>{calls.push("standings");return {data:[]};}
- }});
- assert.deepEqual(calls,[]);
- assert.equal(result.analysis.status,"unavailable");
-});
-
-test("portal evidence is the primary source for the match analysis", async () => {
- const now=new Date().toISOString();
- const article=(n,domain)=>({analysisStatus:"analyzed",evidenceSource:{name:"Medio "+n,url:"https://"+domain+"/nota",publishedAt:now},claims:[
-  {team:"Team A",claimType:"recent_result",factKey:"resultado-1",value:"2-0",summary:"Team A ganó 2-0 su último partido.",evidenceQuote:"ganó 2-0"},
-  {team:"Team B",claimType:"standings",factKey:"posicion-2026",value:"puesto 8",summary:"Team B ocupa el octavo puesto.",evidenceQuote:"octavo puesto"}
- ]});
- const result=await buildMatchPreview({fixtureId:987,competition:{leagueId:39},homeTeam:"Team A",awayTeam:"Team B",homeTeamId:10,awayTeamId:20,leagueId:39,season:2026,providers:{
-  ...emptyApi,
-  searchLineupNews:async()=>({items:[{title:"Previa",url:"https://medio.example/nota"}]}),
-  analyzeNewsArticles:async()=>[article(1,"medio1.example"),article(2,"medio2.example")],
-  getRecentFixtures:async()=>({data:[]}),getHeadToHead:async()=>({data:[]}),getStandings:async()=>({data:[]})
- }});
+test("builds a preview from the match portal without API or AI providers", async () => {
+ const result=await buildMatchPreview({
+  competition:{name:"Champions League",leagueId:2},homeTeam:"Team A",awayTeam:"Team B",url:"https://www.rotascore.com/en/match/team-a-team-b/abc",
+  providers:{
+   getMatchPage:async()=>({url:"https://www.rotascore.com/en/match/team-a-team-b/abc",text:"Team A vs Team B preview\nTeam A are top of the table. Team B have lost two of their last five.\nMatch information\nMissing Players\nNo missing players in the lineups."}),
+   searchLineupNews:async()=>({items:[{title:"Team news",url:"https://news.example/a",source:"Sports Desk",rssDescription:"Coach says the striker is doubtful."}]})
+  }
+ });
  assert.equal(result.analysis.status,"portal_based");
- assert.match(result.analysis.scenario,/Team A ganó 2-0/);
- assert.equal(result.analysis.portalFacts,2);
- assert.equal(result.analysis.corroboratedFacts,2);
+ assert.match(result.analysis.scenario,/Team A are top/);
+ assert.equal(result.injuries.status,"unavailable");
+ assert.equal(result.sources.length,2);
+ assert.equal(result.aiAnalysisStatus,undefined);
 });
