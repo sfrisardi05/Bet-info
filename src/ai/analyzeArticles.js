@@ -1,15 +1,15 @@
 const ALLOWED_HOSTS = ["news.google.com", "tycsports.com", "ole.com.ar", "bbc.com", "espn.com", "skysports.com", "as.com", "marca.com", "uefa.com"];
 const MAX_ARTICLE_CHARS = 12000;
 function isAllowedHost(hostname) {
-  const host = hostname.toLowerCase().replace(/^www\\./, "");
+  const host = hostname.toLowerCase().replace(/^www\./, "");
   return ALLOWED_HOSTS.some(domain => host === domain || host.endsWith("." + domain));
 }
 function cleanHtml(html) {
-  return String(html || "").replace(/<(script|style|noscript|svg)[^>]*>[\\s\\S]*?<\\/\\1>/gi, " ")
-    .replace(/<(br|\\/p|\\/div|\\/h[1-6]|\\/li)[^>]*>/gi, "\\n").replace(/<[^>]+>/g, " ")
+  return String(html || "").replace(/<(script|style|noscript|svg)[^>]*>[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<(br|\/p|\/div|\/h[1-6]|\/li)[^>]*>/gi, "\n").replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&quot;/gi, '"')
     .replace(/&#39;|&apos;/gi, "'").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
-    .replace(/\\s+/g, " ").trim().slice(0, MAX_ARTICLE_CHARS);
+    .replace(/\s+/g, " ").trim().slice(0, MAX_ARTICLE_CHARS);
 }
 function rssFallback(article, reason) {
   const snippet = cleanHtml(article.rssDescription || article.description || "");
@@ -18,8 +18,7 @@ function rssFallback(article, reason) {
 }
 async function readArticle(article, fetchImpl = fetch) {
   let url;
-  try { url = new URL(article.url); }
-  catch { return rssFallback(article, "URL inválida."); }
+  try { url = new URL(article.url); } catch { return rssFallback(article, "URL inválida."); }
   if (!["http:", "https:"].includes(url.protocol)) return rssFallback(article, "Protocolo no permitido.");
   for (let redirects = 0; redirects <= 4; redirects += 1) {
     if (!isAllowedHost(url.hostname)) return rssFallback(article, "El dominio de destino no está entre los portales habilitados.");
@@ -31,8 +30,7 @@ async function readArticle(article, fetchImpl = fetch) {
         url = new URL(location, url); continue;
       }
       if (!response.ok) return rssFallback(article, "El portal respondió HTTP " + response.status);
-      const html = await response.text();
-      const articleText = cleanHtml(html);
+      const html = await response.text(), articleText = cleanHtml(html);
       if (articleText.length >= 180) return { ...article, articleUrl: url.toString(), articleText, articleTextSource: "full_article", readError: null };
       return rssFallback(article, "La página no entregó texto suficiente; se usa el resumen RSS.");
     } catch (error) { return rssFallback(article, error.message); }
@@ -53,12 +51,12 @@ async function extractClaims(article, { apiKey = process.env.GROQ_API_KEY, model
     "Extraé únicamente afirmaciones explícitas sobre titulares, bajas, lesiones, suspensiones, formaciones, resultados recientes, tabla, enfrentamientos y rendimiento local/visitante.",
     "No completes datos por conocimiento propio ni deduzcas información ausente. Conservá números, rivales y fechas tal como aparecen.",
     "Si el texto es un resumen RSS breve, extraé solo hechos que estén expresamente escritos; no infieras alineaciones ni bajas desde el título.",
-    "Devolvé SOLO JSON válido con esta forma: {\\"claims\\":[{\\"player\\":string|null,\\"team\\":string|null,\\"claimType\\":\\"starter|absence|injury|suspension|formation|news|recent_result|standings|head_to_head|home_away\\",\\"factKey\\":string|null,\\"value\\":string|null,\\"saysStarter\\":boolean|null,\\"summary\\":string,\\"evidenceQuote\\":string}]}",
+    "Devolvé SOLO JSON válido con esta forma: {\"claims\":[{\"player\":string|null,\"team\":string|null,\"claimType\":\"starter|absence|injury|suspension|formation|news|recent_result|standings|head_to_head|home_away\",\"factKey\":string|null,\"value\":string|null,\"saysStarter\":boolean|null,\"summary\":string,\"evidenceQuote\":string}]}",
     "Para hechos estadísticos, factKey debe identificar el dato concreto y value conservar el valor explícito. No inventes valores ni nombres.",
     "Si no hay afirmaciones concretas, devolvé claims vacío. La cita debe ser breve y literal.",
     "Título: " + (article.title || ""), "Medio: " + (article.source || ""), "Fecha: " + (article.publishedAt || ""),
-    "Texto (" + read.articleTextSource + "):\\n" + read.articleText
-  ].join("\\n\\n");
+    "Texto (" + read.articleTextSource + "):\n" + read.articleText
+  ].join("\n\n");
   try {
     const response = await fetchImpl("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST", headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json" },
