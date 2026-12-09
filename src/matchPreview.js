@@ -202,7 +202,7 @@ function extractRawCommaLineups(text, home, away) {
       if (at < 0) continue;
       const from = at + marker.length;
       const rest = source.slice(from);
-      const value = rest.split(/\\r?\\n/)[0].trim().replace(/[.。]$/, "");
+      const value = rest.split(String.fromCharCode(10))[0].trim().replace(/[.。]$/, "");
       if (value.length > 10) return value;
     }
     return "";
