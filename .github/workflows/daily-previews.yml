@@ -43,12 +43,12 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Buscar partidos que comienzan dentro de la próxima hora
+      - name: Buscar partidos de las próximas 24 horas
         run: npm run preview:daily
         env:
           MATCH_DATE: ${{ inputs.match_date }}
-          MAX_MATCHES: ${{ inputs.max_matches || '5' }}
-          WINDOW_MINUTES: "60"
+          MAX_MATCHES: ${{ inputs.max_matches || '10' }}
+          WINDOW_MINUTES: "1440"
       - name: Prepare website
         run: cp site/index.html public/index.html
       - name: Configure GitHub Pages
