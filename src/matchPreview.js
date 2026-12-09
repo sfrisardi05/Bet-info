@@ -1,5 +1,6 @@
 const { getMatchPage, plain } = require("./providers/promiedos");
 const { searchLineupNews } = require("./providers/freeNews");
+const { getMatchData } = require("./providers/espn");
 
 function extractPreview(text, home, away) {
   const heading = (home + " vs " + away + " preview").toLowerCase();
@@ -69,7 +70,7 @@ function extractSpanishAnalysis(text, home, away) {
 }
 function extractLineups(text, home, away) {
   const start = text.toLowerCase().lastIndexOf("starting lineup");
-  if (start < 0) return { status: "unavailable", data: [] };
+  if (start < 0) return { status: "not_published", data: [] };
   const tail = text.slice(start + "starting lineup".length);
   const end = ["related matches", "create your lineup", "follow "].map(term => tail.toLowerCase().indexOf(term))
     .filter(index => index >= 0);
@@ -79,11 +80,11 @@ function extractLineups(text, home, away) {
       !/^(lineups|starting lineup|missing players|no missing players|team matches|form|related matches|show more)$/i.test(x) &&
       !/\b(injured|suspended|matches missed|expected return|goalkeeper|defender|forward|midfielder)\b/i.test(x));
   const unique = [...new Set(names)];
-  if (unique.length < 22) return { status: "unavailable", data: [] };
+  if (unique.length < 22) return { status: "not_published", data: [] };
   const notAnnounced = /line.?ups? not announced yet/i.test(text);
   return {
     status: notAnnounced ? "probable_from_portal" : "confirmed_from_portal",
-    source: "Rotascore",
+    source: "Portal deportivo",
     data: [
       { team: { name: home }, formation: null, startXI: unique.slice(0, 11).map(name => ({ player: { name }, certainty: notAnnounced ? "probable" : "confirmed" })), substitutes: [] },
       { team: { name: away }, formation: null, startXI: unique.slice(11, 22).map(name => ({ player: { name }, certainty: notAnnounced ? "probable" : "confirmed" })), substitutes: [] }
@@ -101,8 +102,7 @@ function extractAbsences(text) {
   for (const line of section.split("\n").map(x => x.trim()).filter(Boolean)) {
     const match = line.match(/^(.+?)(?:\s+\d+\s+matches missed)?\s+(Injured|Suspended|Doubtful|Unavailable|In doubt)\s*:?\s*(.*)$/i);
     if (!match) continue;
-    const player = match[1].trim();
-    items.push({ team: { name: "Equipo por confirmar" }, player: { name: player, reason: match[2] + (match[3] ? ": " + match[3] : "") }, certainty: "reported_by_portal", source: "Rotascore" });
+    items.push({ team: { name: "Equipo por confirmar" }, player: { name: match[1].trim(), reason: match[2] + (match[3] ? ": " + match[3] : "") }, certainty: "reported_by_portal", source: "Portal deportivo" });
   }
   return items;
 }
@@ -112,10 +112,12 @@ function extractNewsEvidence(articles = []) {
     publishedAt: item.publishedAt || null, summary: plain(item.rssDescription || "").slice(0, 300)
   }));
 }
-async function buildMatchPreview({ competition, homeTeam, awayTeam, url, fixtureId, providers = {} }) {
+async function buildMatchPreview({ date, competition, homeTeam, awayTeam, url, fixtureId, providers = {} }) {
   const getPage = providers.getMatchPage || getMatchPage;
   const searchNews = providers.searchLineupNews || searchLineupNews;
-  const page = await getPage(url || fixtureId);
+  const getEspn = providers.getMatchData || getMatchData;
+  let page = { url: url || fixtureId, text: "" };
+  try { page = await getPage(url || fixtureId); } catch { /* Match facts can still be retrieved from other free portals. */ }
   const text = page.text || plain(page.html || "");
   const portalPreview = extractPreview(text, homeTeam, awayTeam);
   const spanishAnalysis = extractSpanishAnalysis(portalPreview, homeTeam, awayTeam);
@@ -125,13 +127,22 @@ async function buildMatchPreview({ competition, homeTeam, awayTeam, url, fixture
   try {
     const result = await searchNews(competition, homeTeam, awayTeam, { limit: 8 });
     articles = result.items || [];
-  } catch { /* Rotascore remains the primary source if the secondary search is unavailable. */ }
-  const analysis = spanishAnalysis ? {
-    status: "portal_based", scenario: spanishAnalysis.scenario,
-    factors: spanishAnalysis.factors, confidence: spanishAnalysis.confidence,
-    sourceCount: 1 + articles.length
-  } : { status: "unavailable", scenario: null, factors: [], confidence: "baja" };
-  const injuries = { status: absences.length ? "reported_by_portal" : "unavailable", source: absences.length ? "Rotascore" : null, data: absences };
-  return { lineup, injuries, analysis, sources: [{ name: "Rotascore", url: page.url || url }, ...extractNewsEvidence(articles)] };
+  } catch { /* Search results are supporting evidence only. */ }
+  let espn = null;
+  if (date) {
+    try { espn = await getEspn({ date: String(date).slice(0, 10), competition, homeTeam, awayTeam }); }
+    catch { /* ESPN is a free secondary portal; the preview can still use the primary source. */ }
+  }
+  const analysis = espn?.analysis?.status === "portal_based" || espn?.analysis?.status === "limited"
+    ? { ...espn.analysis, sourceCount: 1 + articles.length }
+    : spanishAnalysis ? {
+      status: "portal_based", scenario: spanishAnalysis.scenario,
+      factors: spanishAnalysis.factors, confidence: spanishAnalysis.confidence,
+      sourceCount: 1 + articles.length
+    } : { status: "unavailable", scenario: null, factors: [], confidence: "baja" };
+  const injuries = { status: absences.length ? "reported_by_portal" : "unavailable", source: absences.length ? "Portal deportivo" : null, data: absences };
+  const sources = [{ name: "Promiedos", url: page.url || url || null }];
+  if (espn?.status === "available") sources.push({ name: "ESPN", url: espn.url });
+  return { lineup, injuries, analysis, sources: [...sources, ...extractNewsEvidence(articles)] };
 }
 module.exports = { buildMatchPreview, extractPreview, extractLineups, extractAbsences, extractNewsEvidence, extractSpanishAnalysis };
