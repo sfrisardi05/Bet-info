@@ -82,6 +82,8 @@ jobs:
                       raw_start = str(game.get("start_time") or "")
                       try:
                           kickoff = datetime.datetime.strptime(raw_start, "%d-%m-%Y %H:%M")
+                          # El dato crudo llega 3 horas detrás de la hora local que muestra Promiedos.
+                          kickoff += datetime.timedelta(hours=3)
                       except ValueError:
                           continue
                       if kickoff.strftime("%Y-%m-%d") != today:
