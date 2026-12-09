@@ -138,7 +138,7 @@ jobs:
       - name: Build probable lineups for all upcoming matches today
         env:
           TZ: America/Argentina/Buenos_Aires
-          MAX_MATCHES: 10
+          MAX_MATCHES: 40
         run: npm run preview:daily
       - name: Prepare website
         run: cp site/index.html public/index.html
