@@ -71,7 +71,7 @@ function extractSpanishAnalysis(text, home, away) {
 function extractLineups(text, home, away) {
   // Promiedos and other portals may publish partial XIs under Spanish or English headings.
   // Show any team-attributed names found; certainty is explicit and conservative.
-  const heading = /(?:formaci[oó]n(?:es)?|alineaci[oó]n(?:es)?|once inicial|titulares|starting\s+(?:line[ -]?up|xi)|probable\s+(?:line[ -]?up|xi)|possible\s+(?:starting\s+)?line[ -]?up|possible\s+(?:starting\s+)?line[ -]?up|official\s+(?:line[ -]?up|xi)|confirmed\s+(?:line[ -]?up|xi)|line[ -]?ups?)/gi;
+  const heading = /(?:formaci[oó]n\\s+probable|alineaci[oó]n\\s+probable|posible\\s+(?:formaci[oó]n|alineaci[oó]n|once)|possible\\s+(?:starting\\s+)?line[ -]?up|probable\\s+(?:line[ -]?up|xi)|formaci[oó]n(?:es)?|alineaci[oó]n(?:es)?|once inicial|titulares|starting\\s+(?:line[ -]?up|xi)|official\\s+(?:line[ -]?up|xi)|confirmed\\s+(?:line[ -]?up|xi)|line[ -]?ups?)/gi;
   const headings = [...text.matchAll(heading)];
   if (!headings.length) return { status: "not_published", data: [] };
   const ignored = /^(?:formaci[oó]n(?:es)?|alineaci[oó]n(?:es)?|once inicial|titulares|line[ -]?ups?|starting\s+(?:line[ -]?up|xi)|probable\s+(?:line[ -]?up|xi)|possible\s+(?:starting\s+)?line[ -]?up|missing players|no missing players|team matches|form|related matches|show more|home|away|suplentes|banco|bench|goalkeepers?|defenders?|midfielders?|forwards?|match information)$/i;
@@ -101,7 +101,7 @@ function extractLineups(text, home, away) {
       /probable|possible|posible/i.test(previousHeading[0]) ? previousHeading[0] : "";
     const headingAndSection = previousLabel + " " + headings[index][0] + " " + section;
     const sectionConfirmed = /confirmed line[ -]?up|official line[ -]?up|line[ -]?up confirmed|alineaci[oó]n confirmada|once confirmado|formaci[oó]n oficial|titulares confirmados/i.test(headingAndSection);
-    const sectionPossible = /possible\\s+(?:starting\\s+)?line[ -]?up|possible xi|posible\s+(?:formaci[oó]n|alineaci[oó]n|once)/i.test(headingAndSection);
+    const sectionPossible = /possible\s+(?:starting\s+)?line[ -]?up|possible xi|posible\s+(?:formaci[oó]n|alineaci[oó]n|once)/i.test(headingAndSection);
     const sectionProbable = /probable\s+(?:line[ -]?up|xi)|formaci[oó]n probable|alineaci[oó]n probable|once probable/i.test(headingAndSection);
     const certainty = sectionConfirmed ? "confirmed" : sectionPossible ? "possible" : sectionProbable ? "probable" : "unconfirmed";
     const byTeam = homeFirst
