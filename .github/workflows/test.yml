@@ -18,15 +18,3 @@ jobs:
           node-version: 20
       - name: Run tests
         run: npm test
-      - name: Check live Promiedos access (non-blocking)
-        run: node src/promiedosSmoke.js
-      - name: Inspect live Promiedos competition headings (non-blocking)
-        run: node src/promiedosStructureSmoke.js
-      - name: Check match details from secondary portal (non-blocking)
-        run: node src/portalMatchSmoke.js
-      - name: Check free sports news evidence (non-blocking)
-        run: node src/newsSmoke.js
-      - name: Check free Sofascore match data (non-blocking)
-        run: node src/sofascoreSmoke.js
-      - name: Check free ESPN portal match data (non-blocking)
-        run: node src/espnSmoke.js
