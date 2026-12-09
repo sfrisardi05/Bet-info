@@ -12,6 +12,8 @@ function plain(html = "") {
     .replace(/[ \t]+/g, " ").replace(/\n\s+/g, "\n").replace(/\n{2,}/g, "\n").trim();
 }
 const COMPETITIONS = [
+  ["FIFA Intercontinental Cup", /fifa intercontinental cup|copa intercontinental|intercontinental cup/i, null],
+  ["FIFA Club World Cup", /fifa club world cup|mundial de clubes/i, null],
   ["Liga Profesional - Reserva", /liga profesional\s*-\s*reserva/i, 128],
   ["Liga Profesional", /liga profesional/i, 128],
   ["Primera Nacional", /primera nacional/i, 129],
@@ -60,10 +62,13 @@ function extractFixtures(html, date) {
     const label = plain(found[3]).replace(/\s+/g, " ").trim();
     const match = label.match(/^(\d{1,2}:\d{2})\s+(.+?)\s+VS\s+(.+?)$/i);
     if (!match) continue;
-    const before = plain(html.slice(0, found.index));
+    const beforeHtml = html.slice(0, found.index);
+    const before = plain(beforeHtml);
     const fixtureDate = dateFromContext(before, Number(date.slice(0, 4)));
     if (fixtureDate !== date) continue;
-    const competition = competitionFromContext(before.slice(-1200));
+    const headings = [...beforeHtml.matchAll(/<h[1-6][^>]*>([\\s\\S]*?)<\\/h[1-6]>/gi)];
+    const currentHeading = headings.length ? plain(headings[headings.length - 1][1]) : "";
+    const competition = competitionFromContext(currentHeading);
     if (!competition) continue;
     const url = new URL(decode(found[2]), BASE).toString();
     if (!url.startsWith(BASE + "/game/") || matches.some(item => item.url === url)) continue;
