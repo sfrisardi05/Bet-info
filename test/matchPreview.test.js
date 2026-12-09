@@ -58,12 +58,13 @@ test("turns portal form, goals and table facts into a Spanish match scenario", (
 });
 
 test("chooses the fullest lineup section instead of a later empty widget", () => {
- const players = Array.from({length:22},(_,i)=>"Player "+(i+1)).join("\n");
- const text = "Starting lineup\n"+players+"\nRelated Matches\nStarting lineup\nNo players announced";
+ const home = Array.from({length:11},(_,i)=>"Home Player "+(i+1)).join("\n");
+ const away = Array.from({length:11},(_,i)=>"Away Player "+(i+1)).join("\n");
+ const text = "Starting lineup\nTeam A\n"+home+"\nTeam B\n"+away+"\nRelated Matches\nStarting lineup\nNo players announced";
  const result = extractLineups(text,"Team A","Team B");
  assert.equal(result.data.length,2);
  assert.equal(result.data[0].startXI.length,11);
- assert.equal(result.data[1].startXI[10].player.name,"Player 22");
+ assert.equal(result.data[1].startXI[10].player.name,"Away Player 11");
 });
 
 test("extracts a confirmed starting XI from the free ESPN match sheet", () => {
