@@ -32,6 +32,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 const $=id=>document.getElementById(id), root=$("results"), status=$("status");
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const PROM="https://www.promiedos.com.ar";
+let lineupPreviews=[];
 const fmtDate=d=>new Intl.DateTimeFormat("es-AR",{timeZone:"America/Argentina/Buenos_Aires",dateStyle:"short",timeStyle:"short"}).format(d);
 function dateAR(){const p=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Argentina/Buenos_Aires",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const x=Object.fromEntries(p.map(a=>[a.type,a.value]));return x.year+"-"+x.month+"-"+x.day}
 function plain(s){return String(s).replace(/<(script|style|noscript)[^>]*>[\s\S]*?<\/\1>/gi," ").replace(/<[^>]+>/g," ").replace(/&amp;/g,"&").replace(/&#39;|&#x27;/g,"'").replace(/&nbsp;/g," ").replace(/\s+/g," ").trim()}
@@ -85,6 +86,26 @@ async function lineupSearch(m){
  }
  return '<p><b>Formación no disponible</b></p><p class="small">No encontramos una lista clara y verificable de titulares para ambos equipos. No inventamos nombres.</p>';
 }
+
+function normTeam(value){return String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim()}
+function findPreview(match){const home=normTeam(match.home),away=normTeam(match.away);return lineupPreviews.find(p=>normTeam(p.home)===home&&normTeam(p.away)===away&&String(p.kickoff||"").slice(0,5)===String(match.time||"").slice(0,5))}
+function renderPreview(preview,match){
+ const lineup=preview?.lineup||{},data=Array.isArray(lineup.data)?lineup.data:[];
+ const labels={confirmed_from_portal:"Formación confirmada",probable_from_portal:"Formación probable",possible_from_portal:"Formación posible",unconfirmed_from_portal:"Formación publicada, sin confirmar"};
+ const label=labels[lineup.status]||"Formación no disponible";
+ if(!data.length)return '<p><b>Formación no disponible</b></p><p class="small">Todavía no encontramos una formación probable verificable.</p>';
+ const teams=data.map(team=>({name:team.team?.name||"",names:(team.startXI||[]).map(player=>player.player?.name).filter(Boolean)}));
+ const home=teams.find(team=>normTeam(team.name)===normTeam(match.home))||teams[0];
+ const away=teams.find(team=>normTeam(team.name)===normTeam(match.away))||teams[1];
+ if(!home?.names?.length&&!away?.names?.length)return '<p><b>Formación no disponible</b></p><p class="small">Todavía no encontramos una formación probable verificable.</p>';
+ let output='';
+ if(home?.names?.length)output+='<p><b>'+esc(match.home)+':</b> '+home.names.map(esc).join(', ')+'.</p>';
+ if(away?.names?.length)output+='<p><b>'+esc(match.away)+':</b> '+away.names.map(esc).join(', ')+'.</p>';
+ const source=(preview.sources||[]).find(item=>item.name===lineup.source)||(preview.sources||[])[0];
+ output+='<p class="small">'+esc(label)+(source?.name?' · Fuente: '+esc(source.name):'')+'</p>';
+ return output;
+}
+
 function matchCard(m,i){
  const d=new Date(m.date+"T"+m.time+":00-03:00");
  return '<article class="match"><button type="button" class="match-toggle" aria-expanded="false" aria-controls="lineup-'+i+'" data-match="'+i+'"><span class="league">'+esc(m.league)+'</span><span class="expand-hint">＋ Ver formación</span><div class="teams"><span>'+esc(m.home)+'</span><span class="vs">VS</span><span>'+esc(m.away)+'</span></div><span class="meta">'+esc(fmtDate(d))+' · Hora Argentina</span></button><div class="section" id="lineup-'+i+'" hidden><h2>Formación</h2><p class="small">Buscando información disponible…</p></div></article>';
@@ -108,6 +129,7 @@ async function search(){
  }catch(e){
   errors.push("No pudimos leer el archivo actualizado de partidos ("+(e.name==="AbortError"?"tiempo agotado":e.message)+").");
  }
+ try{const previewPayload=JSON.parse(await tryFetch("./data.json"));if(previewPayload.date===today&&Array.isArray(previewPayload.matches))lineupPreviews=previewPayload.matches}catch{lineupPreviews=[]}
  const seen=new Set();
  let upcoming=all.filter(m=>{const key=m.url;if(seen.has(key))return false;seen.add(key);m.timestamp=new Date(m.date+"T"+m.time+":00-03:00").getTime();const state=String(m.status||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();const alreadyStarted=/(finaliz|en juego|entretiempo|primer tiempo|segundo tiempo|tiempo extra|penales|suspendid|cancelad|abandonad|jugando|\b[12]t\b|\bet\b)/.test(state);const scheduled=/(^|\b)(prog\.?|programad[oa]|por comenzar|no iniciado)(\b|$)/.test(state);return !alreadyStarted&&(scheduled||m.timestamp>Date.now())}).sort((a,b)=>a.timestamp-b.timestamp);
  let html="";
@@ -133,8 +155,9 @@ root.addEventListener("click",async event=>{
  if(!opening||expandedMatches.has(i))return;
  expandedMatches.add(i);
  target.innerHTML='<h2>Formación</h2><p class="small">Buscando noticias y publicaciones disponibles…</p>';
- const found=await lineupSearch(m);
- target.innerHTML='<h2>Formación</h2>'+found;
+ const preview=findPreview(m);
+ if(preview){target.innerHTML='<h2>Formación</h2>'+renderPreview(preview,m)}
+ else {const found=await lineupSearch(m);target.innerHTML='<h2>Formación</h2>'+found;}
 });
 search();
 </script></body></html>
