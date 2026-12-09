@@ -18,8 +18,8 @@ async function main() {
   const requestedDate = process.env.MATCH_DATE;
   const date = requestedDate || buenosAiresDate();
   const dates = requestedDate ? [requestedDate] : [date, addDays(date, 1)];
-  const maxMatches = Math.max(1, Math.min(Number(process.env.MAX_MATCHES || 5), 10));
-  const windowMinutes = Math.max(1, Math.min(Number(process.env.WINDOW_MINUTES || 60), 180));
+  const maxMatches = Math.max(1, Math.min(Number(process.env.MAX_MATCHES || 10), 10));
+  const windowMinutes = Math.max(1, Math.min(Number(process.env.WINDOW_MINUTES || 1440), 1440));
   console.log(`Bet-info | Partidos que comienzan en los próximos ${windowMinutes} minutos | ${dates.join(", ")} (hora Argentina)`);
 
   const fixtureResults = [];
