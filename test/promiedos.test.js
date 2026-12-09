@@ -30,3 +30,17 @@ test("extracts only matches belonging to the requested calendar date", () => {
 test("converts Promiedos HTML entities and blocks into text", () => {
   assert.match(plain("<h3>Champions</h3><p>Viking &amp; Feyenoord</p>"), /Viking & Feyenoord/);
 });
+
+test("uses only the nearest competition heading and does not inherit an old league", () => {
+  const html = [
+    "<p>09/12</p><h3>Liga Profesional - Reserva</h3>",
+    '<a href="/game/reserves/abc">09:00 Boca Juniors VS River Plate</a>',
+    "<h3>FIFA Intercontinental Cup</h3>",
+    '<a href="/game/palmeiras-toluca/def">11:00 Palmeiras VS Toluca</a>'
+  ].join("");
+  const matches = extractFixtures(html, "2026-12-09");
+  assert.equal(matches.length, 2);
+  assert.equal(matches[0].competition.name, "Liga Profesional - Reserva");
+  assert.equal(matches[1].competition.name, "FIFA Intercontinental Cup");
+  assert.equal(matches[1].competition.leagueId, null);
+});
