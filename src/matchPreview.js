@@ -191,19 +191,26 @@ function extractAbsences(text) {
   return items;
 }
 function extractRawCommaLineups(text, home, away) {
-  // Preserve a comma-separated XI exactly as the portal publishes it.
-  const lines = String(text || "").split(/\\r?\\n/).map(line => line.trim()).filter(Boolean);
+  // Copy the portal's comma-separated text; never split or rename players.
+  const source = String(text || "");
   const find = team => {
-    const line = lines.find(value => value.toLowerCase().startsWith(team.toLowerCase()) &&
-      /^(?:starting\\s+xi|starting\\s+line[ -]?up|alineaci[oó]n(?:\\s+probable)?|formaci[oó]n(?:\\s+probable)?|titulares)\\s*[:：-]/i.test(value.slice(team.length).trim()));
-    if (!line) return "";
-    const colon = line.search(/[:：-]/);
-    return colon < 0 ? "" : line.slice(colon + 1).trim().replace(/[.。]$/, "");
+    const labels = ["Starting XI:", "Starting lineup:", "Starting line-up:", "Alineación probable:", "Alineación:", "Formación probable:", "Formación:", "Titulares:"];
+    const lower = source.toLowerCase();
+    for (const label of labels) {
+      const marker = (team + " " + label).toLowerCase();
+      const at = lower.indexOf(marker);
+      if (at < 0) continue;
+      const from = at + marker.length;
+      const rest = source.slice(from);
+      const value = rest.split(/\\r?\\n/)[0].trim().replace(/[.。]$/, "");
+      if (value.length > 10) return value;
+    }
+    return "";
   };
   const homeXI = find(home), awayXI = find(away);
   if (!homeXI && !awayXI) return null;
   return {
-    status: /confirmed|official|confirmad[oa]|oficial/i.test(String(text || "")) ? "confirmed_from_portal" : "probable_from_portal",
+    status: /confirmed|official|confirmad[oa]|oficial/i.test(source) ? "confirmed_from_portal" : "probable_from_portal",
     source: "Portal deportivo",
     raw: { home: homeXI, away: awayXI }
   };
