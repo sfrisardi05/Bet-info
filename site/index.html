@@ -87,7 +87,7 @@ async function lineupSearch(m){
  return '<p><b>Formación no disponible</b></p><p class="small">No encontramos una lista clara y verificable de titulares para ambos equipos. No inventamos nombres.</p>';
 }
 
-function normTeam(value){return String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim()}
+function normTeam(value){return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim()}
 function findPreview(match){const home=normTeam(match.home),away=normTeam(match.away);return lineupPreviews.find(p=>normTeam(p.home)===home&&normTeam(p.away)===away&&String(p.kickoff||"").slice(0,5)===String(match.time||"").slice(0,5))}
 function renderPreview(preview,match){
  const lineup=preview?.lineup||{},data=Array.isArray(lineup.data)?lineup.data:[];
