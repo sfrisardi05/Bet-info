@@ -179,3 +179,13 @@ test("extracts a partial probable XI from a linked sports portal article", async
  assert.deepEqual(result.data.map(team => team.startXI.length), [2, 2]);
  assert.ok(result.data.every(team => team.startXI.every(player => player.certainty === "probable")));
 });
+
+test("extracts both confirmed XIs from a real-world portal headline format", () => {
+ const article = `Arsenal Starting XI: David Raya, Ezri Konsa, Gabriel, Piero Hincapie, Jurrien Timber, Martin Odegaard, Declan Rice, Myles Lewis-Skelly, Noni Madueke, Christos Tzolis, Viktor Gyokeres
+Real Madrid Starting XI: Thibaut Courtois, Federico Valverde, Ibrahima Konate, Dean Huijsen, Marc Cucurella, Aurelien Tchouameni, Eduardo Camavinga, Arda Guler, Jude Bellingham, Yan Diomande, Kylian Mbappe
+CONFIRMED TEAM NEWS`;
+ const result = extractLineups(article, "Arsenal", "Real Madrid");
+ assert.equal(result.status, "confirmed_from_portal");
+ assert.deepEqual(result.data.map(team => team.startXI.length), [11, 11]);
+ assert.ok(result.data.every(team => team.startXI.every(player => player.certainty === "confirmed")));
+});
