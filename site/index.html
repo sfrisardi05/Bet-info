@@ -8,10 +8,10 @@ const root=document.getElementById("matches"),esc=v=>String(v??"").replace(/[&<>
 const arr=v=>Array.isArray(v)?v:[];
 function lineupView(m){
  const teams=arr(m.lineup?.data);
- if(!teams.length)return '<div class="tag">Sin formación publicada</div><p class="small">Todavía no hay una alineación probable o confirmada disponible en las fuentes consultadas.</p>';
+ if(!teams.length)return '<div class="tag">Sin formación publicada</div><p class="small">Todavía no hay nombres con respaldo suficiente para mostrar una formación probable o posible.</p>';
  const status=m.lineup?.status;
- const certainty=status==="available_from_api"?"Confirmada · fuente API":status==="probable_from_portal"?"Probable · portal deportivo":status==="confirmed_from_portal"?"Confirmada · portal deportivo":"Sin confirmar";
- const playerBadge=p=>p.certainty==="probable"?"Probable":p.certainty==="possible"?"Posible":status==="confirmed_from_portal"?"Confirmado":status==="probable_from_portal"?"Probable":"Sin confirmar";
+ const certainty=status==="available_from_api"?"Confirmada · fuente API":status==="confirmed_from_portal"?"Confirmada · fuente deportiva":status==="probable_from_portal"?"Probable · fuente deportiva":status==="possible_from_portal"?"Posible · estimación":"Sin confirmar";
+ const playerBadge=p=>p.certainty==="probable"?"Probable":p.certainty==="possible"?"Posible":p.certainty==="confirmed"||status==="confirmed_from_portal"?"Confirmado":p.certainty==="probable"||status==="probable_from_portal"?"Probable":"Sin confirmar";
  return '<div class="lineups">'+teams.map(t=>{
   const players=arr(t.startXI).map(x=>x.player||x).filter(p=>p.name);
   const bench=arr(t.substitutes).map(x=>x.player||x).filter(p=>p.name);
