@@ -91,6 +91,15 @@ function normTeam(value){return String(value||"").normalize("NFD").replace(/[\u0
 function findPreview(match){const home=normTeam(match.home),away=normTeam(match.away);return lineupPreviews.find(p=>normTeam(p.home)===home&&normTeam(p.away)===away&&String(p.kickoff||"").slice(0,5)===String(match.time||"").slice(0,5))}
 function renderPreview(preview,match){
  const lineup=preview?.lineup||{},data=Array.isArray(lineup.data)?lineup.data:[];
+ if(lineup.raw){
+  const home=lineup.raw.home||"",away=lineup.raw.away||"";
+  if(!home&&!away)return '<p><b>Formación no disponible</b></p>';
+  const source=(preview.sources||[]).find(item=>item.name===lineup.source)||(preview.sources||[])[0];
+  return (home?'<p><b>'+esc(match.home)+':</b> '+esc(home)+'</p>':'')+
+   (away?'<p><b>'+esc(match.away)+':</b> '+esc(away)+'</p>':'')+
+   '<p class="small">Formación '+(lineup.status==="confirmed_from_portal"?"confirmada":"probable")+
+   (source?.name?' · Fuente: '+esc(source.name):'')+'</p>';
+ }
  const labels={confirmed_from_portal:"Formación confirmada",probable_from_portal:"Formación probable",possible_from_portal:"Formación posible",unconfirmed_from_portal:"Formación publicada, sin confirmar"};
  const label=labels[lineup.status]||"Formación no disponible";
  if(!data.length)return '<p><b>Formación no disponible</b></p><p class="small">Todavía no encontramos una formación probable verificable.</p>';
