@@ -7,7 +7,7 @@ test("searches several evidence categories without restricting results to named 
   assert.deepEqual(queries.map(item => item.category), ["lineups", "lineups", "lineups", "absences", "recent_form", "standings_h2h"]);
   assert.ok(queries.slice(0, 3).every(item => /Arsenal/.test(item.query) && /Chelsea/.test(item.query)));
   assert.match(queries[0].query, /match center|centro de partido/i);
-  assert.match(queries[0].query, /site:promiedos.com.ar\\/game/);
+  assert.ok(queries[0].query.includes("site:promiedos.com.ar/game"));
   assert.match(queries[0].query, /site:espn.com/);
   assert.match(queries[0].query, /site:sofascore.com/);
   assert.match(queries[1].query, /formación probable|alineación probable|starting XI/i);
