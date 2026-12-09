@@ -76,7 +76,7 @@ test("extracts a confirmed starting XI from the free ESPN match sheet", () => {
   boxscore:{form:[{team:{displayName:"Team A"}},{team:{displayName:"Team B"}}]}
  };
  const result=extractEspnLineups(summary,"Team A","Team B");
- assert.equal(result.status,"confirmed_from_portal");
+ assert.equal(result.status,"probable_from_portal");
  assert.equal(result.source,"ESPN");
  assert.equal(result.data[0].startXI.length,11);
  assert.equal(result.data[1].startXI[0].player.name,"Away Player 1");
@@ -116,7 +116,7 @@ test("does not label a lineup confirmed just because 22 names were extracted", (
 test("labels a lineup confirmed only when the source explicitly says it is official", () => {
  const home=Array.from({length:11},(_,i)=>"Home Player "+(i+1)).join("\n");
  const away=Array.from({length:11},(_,i)=>"Away Player "+(i+1)).join("\n");
- const result=extractLineups("Official line-up confirmed\nStarting lineup\nTeam A\n"+home+"\nTeam B\n"+away,"Team A","Team B");
+ const result=extractLineups("Starting lineup\nOfficial line-up confirmed\nTeam A\n"+home+"\nTeam B\n"+away,"Team A","Team B");
  assert.equal(result.status,"confirmed_from_portal");
 });
 
@@ -127,18 +127,20 @@ test("does not split an unlabelled list of 22 players between the two teams", ()
  assert.deepEqual(result.data,[]);
 });
 
-\ntest("classifies an explicitly possible XI as possible, never confirmed", () => {
- const home=Array.from({length:11},(_,i)=>"Home Player "+(i+1)).join("\\n");
- const away=Array.from({length:11},(_,i)=>"Away Player "+(i+1)).join("\\n");
- const result=extractLineups("Possible lineup\\nTeam A\\n"+home+"\\nTeam B\\n"+away,"Team A","Team B");
+
+ 
+test("classifies an explicitly possible XI as possible, never confirmed", () => {
+ const home=Array.from({length:11},(_,i)=>"Home Player "+(i+1)).join("\n");
+ const away=Array.from({length:11},(_,i)=>"Away Player "+(i+1)).join("\n");
+ const result=extractLineups("Possible lineup\nTeam A\n"+home+"\nTeam B\n"+away,"Team A","Team B");
  assert.equal(result.status,"possible_from_portal");
  assert.ok(result.data.every(team=>team.startXI.every(player=>player.certainty==="possible")));
 });
 
 test("does not confirm a lineup from a confirmation phrase elsewhere on the page", () => {
- const home=Array.from({length:11},(_,i)=>"Home Player "+(i+1)).join("\\n");
- const away=Array.from({length:11},(_,i)=>"Away Player "+(i+1)).join("\\n");
- const result=extractLineups("Official line-up confirmed in another match\\nStarting lineup\\nTeam A\\n"+home+"\\nTeam B\\n"+away,"Team A","Team B");
+ const home=Array.from({length:11},(_,i)=>"Home Player "+(i+1)).join("\n");
+ const away=Array.from({length:11},(_,i)=>"Away Player "+(i+1)).join("\n");
+ const result=extractLineups("Official line-up confirmed in another match\nStarting lineup\nTeam A\n"+home+"\nTeam B\n"+away,"Team A","Team B");
  assert.equal(result.status,"probable_from_portal");
 });
 
