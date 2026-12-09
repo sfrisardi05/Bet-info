@@ -283,7 +283,7 @@ test("opens an exact match page found on a portal even when its title does not m
 });
 
 test("keeps comma-separated portal XIs as raw text without splitting player names", () => {
- const text = "Team A Starting XI: Player One, Player Two, Player Three, Player Four, Player Five, Player Six, Player Seven, Player Eight, Player Nine, Player Ten, Player Eleven\\nTeam B Starting XI: Keeper One, Defender Two, Defender Three, Midfielder Four, Forward Five";
+ const text = "Team A Starting XI: Player One, Player Two, Player Three, Player Four, Player Five, Player Six, Player Seven, Player Eight, Player Nine, Player Ten, Player Eleven\nTeam B Starting XI: Keeper One, Defender Two, Defender Three, Midfielder Four, Forward Five";
  const result = extractRawCommaLineups(text, "Team A", "Team B");
  assert.equal(result.status, "probable_from_portal");
  assert.equal(result.raw.home, "Player One, Player Two, Player Three, Player Four, Player Five, Player Six, Player Seven, Player Eight, Player Nine, Player Ten, Player Eleven");
