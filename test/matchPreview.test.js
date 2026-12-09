@@ -51,3 +51,21 @@ test("requests recent overall team form without restricting it to cup competitio
  assert.deepEqual(calls[2],{h2h:{home:10,away:20,last:5}});assert.deepEqual(calls[3],{standings:{league:2,season:2026}});
  assert.equal(result.analysis.status,"limited");
 });
+
+test("portal evidence is the primary source for the match analysis", async () => {
+ const now=new Date().toISOString();
+ const article=(n,domain)=>({analysisStatus:"analyzed",evidenceSource:{name:"Medio "+n,url:"https://"+domain+"/nota",publishedAt:now},claims:[
+  {team:"Team A",claimType:"recent_result",factKey:"resultado-1",value:"2-0",summary:"Team A ganó 2-0 su último partido.",evidenceQuote:"ganó 2-0"},
+  {team:"Team B",claimType:"standings",factKey:"posicion-2026",value:"puesto 8",summary:"Team B ocupa el octavo puesto.",evidenceQuote:"octavo puesto"}
+ ]});
+ const result=await buildMatchPreview({fixtureId:987,competition:{leagueId:39},homeTeam:"Team A",awayTeam:"Team B",homeTeamId:10,awayTeamId:20,leagueId:39,season:2026,providers:{
+  ...emptyApi,
+  searchLineupNews:async()=>({items:[{title:"Previa",url:"https://medio.example/nota"}]}),
+  analyzeNewsArticles:async()=>[article(1,"medio1.example"),article(2,"medio2.example")],
+  getRecentFixtures:async()=>({data:[]}),getHeadToHead:async()=>({data:[]}),getStandings:async()=>({data:[]})
+ }});
+ assert.equal(result.analysis.status,"portal_based");
+ assert.match(result.analysis.scenario,/Team A ganó 2-0/);
+ assert.equal(result.analysis.portalFacts,2);
+ assert.equal(result.analysis.corroboratedFacts,2);
+});
