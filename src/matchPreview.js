@@ -191,7 +191,14 @@ function extractAbsences(text) {
   return items;
 }
 async function extractArticleLineups(articles, home, away, fetchImpl = fetch) {
-  const candidates = articles.filter(item => /formaci[oó]n|alineaci[oó]n|titulares|once inicial|starting xi|starting lineup|line[ -]?up|team news|probable xi/i.test((item.title || '') + ' ' + (item.rssDescription || ''))).slice(0, 4);
+  const normalizeTeam = value => String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const homeKey = normalizeTeam(home), awayKey = normalizeTeam(away);
+  const candidates = articles.filter(item => {
+    const content = normalizeTeam((item.title || "") + " " + (item.rssDescription || ""));
+    const isMatchPage = homeKey && awayKey && content.includes(homeKey) && content.includes(awayKey);
+    const mentionsLineup = /formaci[oó]n|alineaci[oó]n|titulares|once inicial|starting xi|starting lineup|line[ -]?up|team news|probable xi/i.test((item.title || '') + ' ' + (item.rssDescription || ''));
+    return isMatchPage || mentionsLineup;
+  }).slice(0, 8);
   for (const article of candidates) {
     let articleText = plain(article.rssDescription || '');
     try {
