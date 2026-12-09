@@ -70,7 +70,6 @@ function extractSpanishAnalysis(text, home, away) {
 }
 function extractInlineTeamXI(text, team, opponent) {
   const teamRe = team.replace(/ /g, "\\s+"), opponentRe = opponent.replace(/ /g, "\\s+");
-  const teamRe = escapeRe(team), opponentRe = escapeRe(opponent);
   const re = new RegExp('(?:^|\\n)\\s*' + teamRe + '\\s+(?:starting\\s+)?(?:XI|line[ -]?up)\\s*(?:vs\\.?\\s+' + opponentRe + ')?\\s*(?:\\([^)]*\\))?\\s*:?\\s*([^\\n]+)', 'im');
   const match = text.match(re);
   if (!match) return null;
