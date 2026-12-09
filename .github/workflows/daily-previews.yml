@@ -135,10 +135,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Build lineups for matches starting within 60 minutes
+      - name: Build probable lineups for all upcoming matches today
         env:
           TZ: America/Argentina/Buenos_Aires
-          WINDOW_MINUTES: 60
           MAX_MATCHES: 10
         run: npm run preview:daily
       - name: Prepare website
