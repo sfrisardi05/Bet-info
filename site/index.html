@@ -91,7 +91,7 @@ async function search(){
   errors.push("No pudimos leer el archivo actualizado de partidos ("+(e.name==="AbortError"?"tiempo agotado":e.message)+").");
  }
  const seen=new Set();
- let upcoming=all.filter(m=>{const key=m.url;if(seen.has(key))return false;seen.add(key);m.timestamp=new Date(m.date+"T"+m.time+":00-03:00").getTime();const state=String(m.status||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase();const alreadyStarted=/(finaliz|en juego|entretiempo|primer tiempo|segundo tiempo|tiempo extra|penales|suspendid|cancelad|abandonad|jugando|\\b[12]t\\b|\\bet\\b)/.test(state);return !alreadyStarted&&m.timestamp>Date.now()}).sort((a,b)=>a.timestamp-b.timestamp);
+ let upcoming=all.filter(m=>{const key=m.url;if(seen.has(key))return false;seen.add(key);m.timestamp=new Date(m.date+"T"+m.time+":00-03:00").getTime();const state=String(m.status||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase();const alreadyStarted=/(finaliz|en juego|entretiempo|primer tiempo|segundo tiempo|tiempo extra|penales|suspendid|cancelad|abandonad|jugando|\\b[12]t\\b|\\bet\\b)/.test(state);const scheduled=/(^|\\b)(prog\\.?|programad[oa]|por comenzar|no iniciado)(\\b|$)/.test(state);return !alreadyStarted&&(scheduled||m.timestamp>Date.now())}).sort((a,b)=>a.timestamp-b.timestamp);
  let html="";
  if(upcoming.length)html=upcoming.map(matchCard).join("");
  else html='<div class="panel"><b>No encontramos partidos programados para hoy en Promiedos.</b><p class="small">'+(errors.length?esc(errors.join(" ")) :"La agenda de hoy no devolvió partidos desde Promiedos.")+'</p></div>';
