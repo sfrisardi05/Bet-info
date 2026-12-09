@@ -69,23 +69,23 @@ function extractSpanishAnalysis(text, home, away) {
   return { scenario: scenario.trim(), factors: facts, confidence: facts.length >= 3 ? "media" : "baja" };
 }
 function extractLineups(text, home, away) {
-  const heading = /(?:(?:starting|probable|possible|official|confirmed)\s+(?:line[ -]?up|xi)|(?:confirmed|official)\s+line[ -]?up|line[ -]?up\s+confirmed|line[ -]?ups?)/gi;
+  // Promiedos and other portals may publish partial XIs under Spanish or English headings.
+  // Show any team-attributed names found; certainty is explicit and conservative.
+  const heading = /(?:formaci[oó]n(?:es)?|alineaci[oó]n(?:es)?|once inicial|titulares|starting\s+(?:line[ -]?up|xi)|probable\s+(?:line[ -]?up|xi)|possible\s+(?:starting\s+)?line[ -]?up|official\s+(?:line[ -]?up|xi)|confirmed\s+(?:line[ -]?up|xi)|line[ -]?ups?)/gi;
   const headings = [...text.matchAll(heading)];
   if (!headings.length) return { status: "not_published", data: [] };
-  const ignored = /^(line[ -]?ups?|starting\s+(?:line[ -]?up|xi)|probable\s+(?:line[ -]?up|xi)|missing players|no missing players|team matches|form|related matches|show more|home|away|substitutes|bench|goalkeepers?|defenders?|midfielders?|forwards?|match information)$/i;
+  const ignored = /^(?:formaci[oó]n(?:es)?|alineaci[oó]n(?:es)?|once inicial|titulares|line[ -]?ups?|starting\s+(?:line[ -]?up|xi)|probable\s+(?:line[ -]?up|xi)|possible\s+(?:starting\s+)?line[ -]?up|missing players|no missing players|team matches|form|related matches|show more|home|away|suplentes|banco|bench|goalkeepers?|defenders?|midfielders?|forwards?|match information)$/i;
   const extractNames = section => [...new Set(section.split(/\n|\r|\s{2,}|(?<=\))\s+/)
     .map(value => value.replace(/^[-•*\d.)\s]+/, "").replace(/\s*\([^)]*\)\s*$/, "").trim())
     .filter(value => value.length > 2 && value.length < 45 && !ignored.test(value) &&
-      !/\b(injured|suspended|matches missed|expected return|goalkeeper|defender|forward|midfielder|substitute|lineup|formation)\b/i.test(value) &&
+      !/\b(injured|suspended|matches missed|expected return|goalkeeper|defender|forward|midfielder|substitute|lineup|formation|arquero|defensor|mediocampista|delantero|suplente)\b/i.test(value) &&
       !/^\d{1,2}(?::\d{2})?$/.test(value)))];
   for (let index = 0; index < headings.length; index++) {
     const from = headings[index].index + headings[index][0].length;
     const next = headings[index + 1]?.index ?? text.length;
-    const section = text.slice(from, Math.min(next, from + 2400));
+    const section = text.slice(from, Math.min(next, from + 3000));
     const homeAt = section.toLowerCase().indexOf(home.toLowerCase());
     const awayAt = section.toLowerCase().indexOf(away.toLowerCase());
-    // Never split a flat list of 22 names in half: the page must identify
-    // which players belong to each team.
     if (homeAt < 0 || awayAt < 0 || homeAt === awayAt) continue;
     const homeFirst = homeAt < awayAt;
     const firstAt = homeFirst ? homeAt + home.length : awayAt + away.length;
@@ -93,11 +93,13 @@ function extractLineups(text, home, away) {
     const firstNames = extractNames(section.slice(firstAt, secondAt)).slice(0, 11);
     const secondStart = secondAt + (homeFirst ? away.length : home.length);
     const secondNames = extractNames(section.slice(secondStart)).slice(0, 11);
-    if (firstNames.length !== 11 || secondNames.length !== 11) continue;
-    const notAnnounced = /line.?ups? not announced yet|teams? not announced|line.?up pending/i.test(text);
-    const sectionConfirmed = /confirmed line[ -]?up|official line[ -]?up|line[ -]?up confirmed|alineaci[oó]n confirmada|once confirmado|formaci[oó]n oficial|titulares confirmados/i.test(headings[index][0] + " " + section);
-    const sectionPossible = /possible\s+(?:starting\s+)?line[ -]?up|possible xi|posible\s+(?:formaci[oó]n|alineaci[oó]n|once)/i.test(headings[index][0] + " " + section);
-    const certainty = sectionConfirmed ? "confirmed" : sectionPossible ? "possible" : "probable";
+    // At least one identified player per team is enough to show a partial lineup.
+    if (!firstNames.length || !secondNames.length) continue;
+    const headingAndSection = headings[index][0] + " " + section;
+    const sectionConfirmed = /confirmed line[ -]?up|official line[ -]?up|line[ -]?up confirmed|alineaci[oó]n confirmada|once confirmado|formaci[oó]n oficial|titulares confirmados/i.test(headingAndSection);
+    const sectionPossible = /possible\s+(?:starting\s+)?line[ -]?up|possible xi|posible\s+(?:formaci[oó]n|alineaci[oó]n|once)/i.test(headingAndSection);
+    const sectionProbable = /probable\s+(?:line[ -]?up|xi)|formaci[oó]n probable|alineaci[oó]n probable|once probable/i.test(headingAndSection);
+    const certainty = sectionConfirmed ? "confirmed" : sectionPossible ? "possible" : sectionProbable ? "probable" : "unconfirmed";
     const byTeam = homeFirst
       ? [{ team: home, names: firstNames }, { team: away, names: secondNames }]
       : [{ team: away, names: firstNames }, { team: home, names: secondNames }];
@@ -106,11 +108,10 @@ function extractLineups(text, home, away) {
       return { team: { name: team }, formation: null,
         startXI: group.names.map(name => ({ player: { name }, certainty })), substitutes: [] };
     });
-    return {
-      status: certainty === "confirmed" ? "confirmed_from_portal" : certainty === "possible" ? "possible_from_portal" : "probable_from_portal",
-      source: "Promiedos",
-      data
-    };
+    const status = certainty === "confirmed" ? "confirmed_from_portal"
+      : certainty === "probable" ? "probable_from_portal"
+      : certainty === "possible" ? "possible_from_portal" : "unconfirmed_from_portal";
+    return { status, source: "Promiedos", data };
   }
   return { status: "not_published", data: [] };
 }
