@@ -58,6 +58,17 @@ test("builds an explanatory analysis from recent form and standings", () => {
   assert.equal(analysis.confidence, "media");
 });
 
+test("maps Liga BetPlay to ESPN Colombia Primera A", async () => {
+  let requestedUrl = "";
+  const fetchImpl = async url => {
+    requestedUrl = String(url);
+    return { ok: true, json: async () => ({ events: [] }) };
+  };
+  await getMatchData({ date: "2026-12-09", competition: { leagueId: 239 },
+    homeTeam: "Atlético Nacional", awayTeam: "Once Caldas", fetchImpl });
+  assert.match(requestedUrl, /soccer\/col\.1\/scoreboard\?dates=20261209$/);
+});
+
 test("finds the Promiedos match in ESPN and loads its free summary", async () => {
   const calls = [];
   const fetchImpl = async url => {
