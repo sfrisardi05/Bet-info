@@ -51,5 +51,23 @@ function card(m){
  const dt=m.date?new Date(m.date).toLocaleDateString('es-AR',{timeZone:'America/Argentina/Buenos_Aires'})+' (Argentina)'+(m.kickoff?' · Horario publicado por el portal: '+esc(m.kickoff):''):'Horario no disponible';
  return '<article class="match"><div class="league">'+esc(m.competition)+'</div><div class="teams"><span>'+esc(m.home)+'</span><span class="vs">VS</span><span>'+esc(m.away)+'</span></div>'+(dt?'<div class="time">'+dt+'</div>':"")+'<div class="section"><h2>Alineaciones</h2>'+lineupView(m)+'</div><div class="section"><h2>Lesiones y bajas</h2>'+injuriesView(m)+'</div><div class="section"><h2>Análisis y pronóstico</h2>'+analysisView(m)+'</div></article>';
 }
-fetch('./data.json?ts='+Date.now()).then(r=>{if(!r.ok)throw Error('Todavía no hay datos publicados.');return r.json()}).then(d=>{document.getElementById('updated').textContent='Actualizado: '+(d.generatedAt?new Date(d.generatedAt).toLocaleString('es-AR',{timeZone:'America/Argentina/Buenos_Aires'}):'—')+' · Fecha consultada: '+(d.date||'—');root.innerHTML=d.matches?.length?d.matches.map(card).join(''):'<div class="empty">No hay partidos de las competiciones configuradas para esta fecha.</div>'}).catch(e=>root.innerHTML='<div class="error">'+esc(e.message)+' La página se actualiza con la ejecución diaria.</div>');
+async function loadData(){
+ try {
+  const response=await fetch('./data.json?ts='+Date.now(),{cache:'no-store'});
+  if(!response.ok)throw Error('Todavía no hay datos publicados.');
+  const d=await response.json();
+  const now=Date.now(),limit=now+60*60*1000;
+  const upcoming=(d.matches||[]).filter(m=>{
+   if(!m.date||!m.kickoff)return false;
+   const kickoff=new Date(String(m.date).slice(0,10)+'T'+String(m.kickoff).padStart(5,'0')+':00-03:00').getTime();
+   return Number.isFinite(kickoff)&&kickoff>now&&kickoff<=limit;
+  });
+  document.getElementById('updated').textContent='Actualizado: '+(d.generatedAt?new Date(d.generatedAt).toLocaleString('es-AR',{timeZone:'America/Argentina/Buenos_Aires'}):'—')+' · Ventana: próximos 60 minutos · Hora Argentina';
+  root.innerHTML=upcoming.length?upcoming.map(card).join(''):'<div class="empty">No hay partidos que comiencen dentro de la próxima hora. La página se actualiza automáticamente.</div>';
+ } catch(e) {
+  root.innerHTML='<div class="error">'+esc(e.message)+' La página se actualiza automáticamente.</div>';
+ }
+}
+loadData();
+setInterval(loadData,60000);
 </script></body></html>
