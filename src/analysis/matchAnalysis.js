@@ -1,9 +1,18 @@
 function finished(x){return ["FT","AET","PEN"].includes(x?.fixture?.status?.short)}
 function recentForm(fixtures,id){
  const games=(Array.isArray(fixtures)?fixtures:[]).filter(x=>finished(x)&&Number.isFinite(x.goals?.home)&&Number.isFinite(x.goals?.away)).sort((a,b)=>String(b.fixture?.date||"").localeCompare(String(a.fixture?.date||""))).slice(0,5);
- let gf=0,ga=0,w=0,d=0,l=0,form=[];
- for(const x of games){const ih=x.teams?.home?.id===id,s=ih?x.goals.home:x.goals.away,c=ih?x.goals.away:x.goals.home;gf+=s;ga+=c;if(s>c){w++;form.push("G")}else if(s===c){d++;form.push("E")}else{l++;form.push("P")}}
- return {matches:games.length,form:form.reverse().join(" · "),goalsFor:games.length?+(gf/games.length).toFixed(2):null,goalsAgainst:games.length?+(ga/games.length).toFixed(2):null,wins:w,draws:d,losses:l,pointsPerGame:games.length?+((w*3+d)/games.length).toFixed(2):null};
+ let gf=0,ga=0,w=0,d=0,l=0,form=[],cleanSheets=0,failedToScore=0;
+ const recentGames=[];
+ for(const x of games){
+  const ih=x.teams?.home?.id===id,s=ih?x.goals.home:x.goals.away,c=ih?x.goals.away:x.goals.home;
+  const opponent=ih?x.teams?.away?.name:x.teams?.home?.name;
+  gf+=s;ga+=c;
+  if(s>c){w++;form.push("G")}else if(s===c){d++;form.push("E")}else{l++;form.push("P")}
+  if(c===0)cleanSheets++;if(s===0)failedToScore++;
+  recentGames.push({date:x.fixture?.date||null,opponent:opponent||"Rival",venue:ih?"local":"visitante",goalsFor:s,goalsAgainst:c,result:s>c?"victoria":s===c?"empate":"derrota"});
+ }
+ const last=recentGames.slice(0,3),points=w*3+d;
+ return {matches:games.length,form:form.reverse().join(" · "),goalsFor:games.length?+(gf/games.length).toFixed(2):null,goalsAgainst:games.length?+(ga/games.length).toFixed(2):null,wins:w,draws:d,losses:l,pointsPerGame:games.length?+(points/games.length).toFixed(2):null,cleanSheets,failedToScore,recentGames,lastThreePoints:last.reduce((sum,x)=>sum+(x.result==="victoria"?3:x.result==="empate"?1:0),0)};
 }
 function summarizeHeadToHead(fixtures,homeId,awayId){
  const games=(Array.isArray(fixtures)?fixtures:[]).filter(x=>finished(x)&&Number.isFinite(x.goals?.home)&&Number.isFinite(x.goals?.away)&&[x.teams?.home?.id,x.teams?.away?.id].includes(homeId)&&[x.teams?.home?.id,x.teams?.away?.id].includes(awayId)).sort((a,b)=>String(b.fixture?.date||"").localeCompare(String(a.fixture?.date||""))).slice(0,5);
@@ -43,13 +52,23 @@ function buildMatchAnalysis(homeFixtures,awayFixtures,homeId,awayId,ctx={}){
  if(h2h.matches)factors.push("El historial reciente registra "+h2h.homeWins+" triunfos del local, "+h2h.draws+" empates y "+h2h.awayWins+" del visitante en "+h2h.matches+" cruces. Es un antecedente, no una garantía de repetición.");
  factors.push("La localía está contemplada como un ajuste moderado a favor del equipo que juega en casa.");
  const diff=eh-ea,total=eh+ea;
- let scenario;
- if(diff>.4)scenario="El modelo inclina la previa hacia "+ "el local"+": por su proyección de gol algo mayor, podría asumir más iniciativa y pasar más tiempo en campo rival. Si convierte primero, el partido puede abrirse y obligar al visitante a adelantar líneas.";
- else if(diff<-.4)scenario="La proyección favorece ligeramente al visitante. Podría encontrar espacios para atacar y llevar el partido a su ritmo, mientras que el local necesitaría aprovechar la localía y evitar conceder transiciones.";
- else scenario="La proyección de goles es bastante equilibrada. Puede ser un partido disputado, con tramos de dominio alternado; los detalles, la eficacia en las áreas y las alineaciones pueden inclinarlo.";
- if(total<2.25)scenario+=" La estimación apunta a un encuentro más bien cerrado, donde un gol puede cambiar mucho el desarrollo.";
- else if(total>2.9)scenario+=" La proyección conjunta sugiere opciones de un partido con situaciones y espacios para ambos, aunque depende de la eficacia real.";
- const lineupCaveat=" Esta lectura puede cambiar si faltan titulares importantes o las alineaciones todavía son probables.";
+ const formSummary=(name,x)=>{
+  if(!x.matches)return name+" no tiene una muestra reciente suficiente.";
+  const trend=x.lastThreePoints>=7?"llega en buena racha en sus últimos tres partidos":x.lastThreePoints<=2?"llega con resultados recientes flojos":"tuvo resultados recientes irregulares";
+  const attack=x.failedToScore>=2?"y en varios encuentros le costó convertir":x.goalsFor>=1.6?"con una producción ofensiva sostenida":"con una producción ofensiva moderada";
+  const defense=x.cleanSheets>=2?"Además, consiguió mantener el arco en cero en más de una ocasión.":x.goalsAgainst>=1.6?"En defensa, viene concediendo goles con frecuencia.":"Su defensa mostró cierta regularidad.";
+  return name+" "+trend+", "+attack+". "+defense;
+ };
+ const tableSummary=hs&&as?(hs.position<as.position?"En la tabla, el local está por encima de su rival ("+hs.position+"° contra "+as.position+"°).":as.position<hs.position?"En la tabla, el visitante está mejor ubicado ("+as.position+"° contra "+hs.position+"°).":"En la tabla aparecen en posiciones similares."):"La tabla no ofrece una comparación completa para este partido.";
+ let scenario=formSummary("El local",home)+" "+formSummary("El visitante",away)+" "+tableSummary;
+ if(diff>.4)scenario+=" Por los números de producción y concesión de goles, la proyección se inclina hacia el local. La vía más favorable sería sostener la iniciativa y aprovechar los espacios que deje el rival; su riesgo aparece si pierde la pelota y permite transiciones.";
+ else if(diff<-.4)scenario+=" La proyección estadística se inclina hacia el visitante. Puede hacer daño si logra atacar los espacios y sostener su eficacia; para el local será clave no quedar largo ni regalar pérdidas en salida.";
+ else scenario+=" No aparece una ventaja estadística contundente: el desarrollo puede alternar momentos y probablemente se defina por la eficacia en las áreas, la pelota parada y los ajustes durante el partido.";
+ if(total<2.25)scenario+=" El volumen de gol proyectado es bajo, por lo que un primer gol podría modificar mucho el planteo y abrir o cerrar el encuentro.";
+ else if(total>2.9)scenario+=" El volumen de gol proyectado es alto: si ambos mantienen sus promedios ofensivos, puede haber ocasiones en las dos áreas, aunque la eficacia será determinante.";
+ else scenario+=" La proyección de goles es intermedia; no alcanza por sí sola para anticipar un partido abierto o cerrado.";
+ if(h2h.matches>=3)scenario+=" Como antecedente, los últimos cruces muestran "+h2h.homeWins+" triunfos del local, "+h2h.draws+" empates y "+h2h.awayWins+" victorias visitantes; pesa como contexto secundario, porque las plantillas y el momento actual pueden ser distintos.";
+ const lineupCaveat=" La lectura debe ajustarse con las alineaciones definitivas y las bajas confirmadas.";
  return {status:"estimated",method:"Modelo orientativo de goles: combina producción y goles recibidos en los últimos cinco partidos con promedios de temporada disponibles; aplica un ajuste moderado de localía y una distribución Poisson. El historial directo se muestra como contexto, no se usa para inflar la estimación.",confidence:sources.length===3?"media":sources.length===2?"baja-media":"baja",sources,homeRecent:home,awayRecent:away,homeStanding:hs,awayStanding:as,headToHead:h2h,expectedGoals:{home:+eh.toFixed(2),away:+ea.toFixed(2)},outcomes:[{label:"Victoria local",probability:round(h)},{label:"Empate",probability:round(d)},{label:"Victoria visitante",probability:round(a)}],over25:round(o),bothTeamsToScore:round(b),likelyScores:scores.slice(0,3).map(x=>({score:x.score,probability:round(x.probability)})),scenario:scenario+lineupCaveat,factors,note:"Guía de escenarios basada en datos disponibles, no una predicción exacta ni una recomendación de apuesta. Las probabilidades son aproximaciones del modelo y no cuotas de mercado."};
 }
 module.exports={summarizeRecentFixtures:recentForm,summarizeHeadToHead,findStanding:standingFor,buildMatchAnalysis};
