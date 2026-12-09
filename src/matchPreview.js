@@ -127,7 +127,8 @@ function extractEspnLineups(summary, home, away, eventState = "pre") {
     return { team: { name: apiTeamName }, formation: rosterBlock.formation || null, startXI: starters, substitutes: [] };
   });
   if (data.some(team => team.startXI.length !== 11)) return { status: "not_published", data: [] };
-  const confirmed = eventState === "in" || eventState === "post";\n  return { status: confirmed ? "confirmed_from_portal" : "probable_from_portal", source: "ESPN", data };
+  const confirmed = eventState === "in" || eventState === "post";
+  return { status: confirmed ? "confirmed_from_portal" : "probable_from_portal", source: "ESPN", data };
 }
 function extractAbsences(text) {
   const start = text.toLowerCase().indexOf("missing players");
