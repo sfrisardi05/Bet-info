@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { buildMatchPreview, extractPreview, extractLineups, extractEspnLineups, extractAbsences, extractSpanishAnalysis } = require("../src/matchPreview");
+const { buildMatchPreview, extractPreview, extractLineups, extractEspnLineups, extractAbsences, extractSpanishAnalysis, extractArticleLineups } = require("../src/matchPreview");
 
 test("extracts a match-specific preview from the portal page", () => {
  const text = "Arsenal vs Real Madrid preview\nArsenal are 7th in the table with 11 points. Real Madrid have won three of their last five. The last meetings averaged 2.0 goals.\nMatch information";
@@ -162,4 +162,20 @@ test("shows partial Spanish portal lineups even without official confirmation", 
 test("keeps probable status when the probable label directly precedes the player list", () => {
  const result=extractLineups("Formación probable\nTitulares\nTeam A\nJugador A\nTeam B\nJugador B","Team A","Team B");
  assert.equal(result.status,"probable_from_portal");
+});
+
+test("extracts a partial probable XI from a linked sports portal article", async () => {
+ const result = await extractArticleLineups([{
+  title: "La formación probable de Team A ante Team B",
+  url: "https://sports.example/team-a-team-b",
+  source: "Sports Example",
+  rssDescription: "Posibles titulares para el encuentro."
+ }], "Team A", "Team B", async () => ({
+  ok: true,
+  text: async () => "<html><body><h2>Formación probable</h2><h3>Titulares</h3><p>Team A</p><p>Juan Perez</p><p>Carlos Gomez</p><p>Team B</p><p>Pedro Lopez</p><p>Luis Diaz</p></body></html>"
+ }));
+ assert.equal(result.status, "probable_from_portal");
+ assert.equal(result.source, "Sports Example");
+ assert.deepEqual(result.data.map(team => team.startXI.length), [2, 2]);
+ assert.ok(result.data.every(team => team.startXI.every(player => player.certainty === "probable")));
 });
