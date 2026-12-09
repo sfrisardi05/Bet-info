@@ -22,3 +22,5 @@ jobs:
         run: node src/promiedosSmoke.js
       - name: Check match details from secondary portal (non-blocking)
         run: node src/portalMatchSmoke.js
+      - name: Check free sports news evidence (non-blocking)
+        run: node src/newsSmoke.js
