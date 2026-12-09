@@ -12,7 +12,8 @@ function plain(html = "") {
     .replace(/[ \t]+/g, " ").replace(/\n\s+/g, "\n").replace(/\n{2,}/g, "\n").trim();
 }
 const COMPETITIONS = [
-  ["Liga Profesional", /liga profesional(?!.*reserva)/i, 128],
+  ["Liga Profesional - Reserva", /liga profesional\\s*-\\s*reserva/i, 128],
+  ["Liga Profesional", /liga profesional/i, 128],
   ["Primera Nacional", /primera nacional/i, 129],
   ["Copa Argentina", /copa argentina/i, 130],
   ["Primera B Metropolitana", /primera b( metropolitana| metro)/i, 131],
