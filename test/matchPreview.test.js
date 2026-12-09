@@ -141,7 +141,7 @@ test("does not confirm a lineup from a confirmation phrase elsewhere on the page
  const home=Array.from({length:11},(_,i)=>"Home Player "+(i+1)).join("\n");
  const away=Array.from({length:11},(_,i)=>"Away Player "+(i+1)).join("\n");
  const result=extractLineups("Official line-up confirmed in another match\nStarting lineup\nTeam A\n"+home+"\nTeam B\n"+away,"Team A","Team B");
- assert.equal(result.status,"probable_from_portal");
+ assert.equal(result.status,"unconfirmed_from_portal");
 });
 
 test("treats pre-match ESPN starters as probable and live or completed match starters as confirmed", () => {
