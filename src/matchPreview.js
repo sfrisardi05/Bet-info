@@ -95,8 +95,11 @@ function extractLineups(text, home, away) {
     const secondNames = extractNames(section.slice(secondStart)).slice(0, 11);
     // At least one identified player per team is enough to show a partial lineup.
     if (!firstNames.length || !secondNames.length) continue;
-    const precedingContext = text.slice(Math.max(0, headings[index].index - 100), headings[index].index);
-    const headingAndSection = precedingContext + " " + headings[index][0] + " " + section;
+    const previousHeading = headings[index - 1];
+    const previousLabel = previousHeading &&
+      headings[index].index - (previousHeading.index + previousHeading[0].length) < 80 &&
+      /probable|possible|posible/i.test(previousHeading[0]) ? previousHeading[0] : "";
+    const headingAndSection = previousLabel + " " + headings[index][0] + " " + section;
     const sectionConfirmed = /confirmed line[ -]?up|official line[ -]?up|line[ -]?up confirmed|alineaci[oó]n confirmada|once confirmado|formaci[oó]n oficial|titulares confirmados/i.test(headingAndSection);
     const sectionPossible = /possible\\s+(?:starting\\s+)?line[ -]?up|possible xi|posible\s+(?:formaci[oó]n|alineaci[oó]n|once)/i.test(headingAndSection);
     const sectionProbable = /probable\s+(?:line[ -]?up|xi)|formaci[oó]n probable|alineaci[oó]n probable|once probable/i.test(headingAndSection);
