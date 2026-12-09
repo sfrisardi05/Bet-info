@@ -208,3 +208,17 @@ Substitutes: Eder Militao, Andrii Lunin`;
  assert.equal(result.data[0].startXI[0].player.name, "David Raya");
  assert.equal(result.data[1].startXI[10].player.name, "Kylian Mbappe");
 });
+
+
+test("fetches and extracts both XIs from a linked real-portal page layout", async () => {
+ const html = "<article><h2>Arsenal Starting XI</h2><p>Formation: 4-2-3-1</p><p>Starting XI: David Raya, Ezri Konsa, Gabriel Magalhaes, Piero Hincapie, Jurien Timber, Martin Odegaard, Declan Rice, Myles Lewis-Skelly, Noni Madueke, Christos Tzolis, Viktor Gyokeres</p><h2>Real Madrid Starting XI</h2><p>Formation: 4-2-3-1</p><p>Starting XI: Thibaut Courtois, Dean Huijsen, Marc Cucurella, Ibrahima Konate, Federico Valverde, Yan Diomande, Arda Guler, Eduardo Camavinga, Jude Bellingham, Aurelien Tchouameni, Kylian Mbappe</p><p>Confirmed lineups</p></article>";
+ const result = await extractArticleLineups([{
+  title: "Arsenal vs Real Madrid Confirmed Lineups",
+  url: "https://sports.example/arsenal-real-madrid-lineups",
+  source: "Sports Example",
+  rssDescription: "Confirmed starting lineups for Arsenal and Real Madrid."
+ }], "Arsenal", "Real Madrid", async () => ({ ok: true, text: async () => html }));
+ assert.equal(result.status, "confirmed_from_portal");
+ assert.equal(result.source, "Sports Example");
+ assert.deepEqual(result.data.map(team => team.startXI.length), [11, 11]);
+});
