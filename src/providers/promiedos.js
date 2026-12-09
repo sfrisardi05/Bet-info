@@ -12,8 +12,8 @@ function plain(html = "") {
     .replace(/[ \t]+/g, " ").replace(/\n\s+/g, "\n").replace(/\n{2,}/g, "\n").trim();
 }
 const COMPETITIONS = [
-  ["FIFA Intercontinental Cup", /fifa intercontinental cup|copa intercontinental|intercontinental cup/i, null],
-  ["FIFA Club World Cup", /fifa club world cup|mundial de clubes/i, null],
+  ["FIFA Intercontinental Cup", /fifa intercontinental cup|copa intercontinental|intercontinental cup/i, null, "fifa.intercontinental_cup"],
+  ["FIFA Club World Cup", /fifa club world cup|mundial de clubes/i, null, "fifa.cwc"],
   ["Liga Profesional - Reserva", /liga profesional\s*-\s*reserva/i, 128],
   ["Liga Profesional", /liga profesional/i, 128],
   ["Primera Nacional", /primera nacional/i, 129],
@@ -36,13 +36,13 @@ const COMPETITIONS = [
 ];
 function competitionFromContext(context = "") {
   let selected = null, selectedAt = -1;
-  for (const [name, pattern, leagueId] of COMPETITIONS) {
+  for (const [name, pattern, leagueId, slug] of COMPETITIONS) {
     const re = new RegExp(pattern.source, pattern.flags.includes("g") ? pattern.flags : pattern.flags + "g");
     let match;
     while ((match = re.exec(context))) {
       if (match.index > selectedAt) {
         selectedAt = match.index;
-        selected = { name, leagueId, season: 2026 };
+        selected = { name, leagueId, season: 2026, ...(slug ? { slug } : {}) };
       }
     }
   }
