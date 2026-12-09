@@ -55,7 +55,9 @@ function buildQueries(competition, homeTeam, awayTeam) {
   const away = '"' + awayTeam + '"';
   const pair = home + " " + away;
   return [
-    { category: "lineups", query: pair + ' (formación OR alineaciones OR titulares OR convocatoria OR "starting XI" OR lineup OR "team news")' },
+    { category: "lineups", query: pair + ' ("formación probable" OR "alineación probable" OR "posible once" OR titulares OR "probable lineup")' },
+    { category: "lineups", query: pair + ' ("predicted lineups" OR "possible lineups" OR "starting XI" OR "team news")' },
+    { category: "lineups", query: pair + ' (site:espn.com OR site:goal.com OR site:365scores.com OR site:besoccer.com OR site:sofascore.com OR site:tycsports.com OR site:ole.com.ar OR site:futbolred.com OR site:as.com)' },
     { category: "absences", query: pair + ' (lesionados OR bajas OR suspendidos OR lesiones OR injury OR injured OR suspended OR unavailable)' },
     { category: "recent_form", query: '(' + home + ' OR ' + away + ') (últimos resultados OR forma reciente OR racha OR recent form OR results)' },
     { category: "standings_h2h", query: pair + ' (tabla OR posiciones OR clasificación OR historial OR enfrentamientos OR standings OR "head to head")' }
