@@ -24,3 +24,5 @@ jobs:
         run: node src/portalMatchSmoke.js
       - name: Check free sports news evidence (non-blocking)
         run: node src/newsSmoke.js
+      - name: Check free Sofascore match data (non-blocking)
+        run: node src/sofascoreSmoke.js
