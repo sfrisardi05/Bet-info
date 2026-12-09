@@ -13,7 +13,7 @@ function readTag(item, name) {
   return match ? decodeXml(match[1]) : "";
 }
 function readSource(item) {
-  const match = item.match(/<source\b([^>]*)>([\s\S]*?)<\/source>/i);
+  const match = item.match(/<(?:[\w.-]+:)?source\b([^>]*)>([\s\S]*?)<\/(?:[\w.-]+:)?source>/i);
   if (!match) return { name: "", url: "" };
   const url = (match[1].match(/\burl=["']([^"']+)["']/i) || [])[1] || "";
   return { name: decodeXml(match[2]), url };
@@ -22,10 +22,20 @@ function hostOf(value) {
   try { return new URL(value).hostname.replace(/^www\./, "").toLowerCase(); }
   catch { return ""; }
 }
+function articleUrl(value) {
+  try {
+    const parsed = new URL(value);
+    if (parsed.hostname.endsWith("bing.com") && parsed.pathname.includes("apiclick")) {
+      const target = parsed.searchParams.get("url");
+      if (target) return decodeURIComponent(target);
+    }
+    return value;
+  } catch { return value; }
+}
 function parseSearchRss(xml, engine, limit = 8) {
   return [...String(xml).matchAll(/<item>([\s\S]*?)<\/item>/gi)].slice(0, limit).map(match => {
     const item = match[1];
-    const link = readTag(item, "link");
+    const link = articleUrl(readTag(item, "link"));
     const publisher = readSource(item);
     const domain = hostOf(publisher.url) || hostOf(link);
     return {
@@ -81,12 +91,12 @@ function independentSources(items) {
   return [...new Set(items.map(item => item.domain || item.source).filter(Boolean))];
 }
 async function searchMatchEvidence(competition, homeTeam, awayTeam, {
-  fetchImpl = fetch, engines = ["Google News", "Bing News"], limit = 16
+  fetchImpl = fetch, engines = ["Google News", "Bing News"], limit = 16, categories = ["lineups", "absences", "recent_form", "standings_h2h"]
 } = {}) {
   if (!homeTeam || !awayTeam) {
     return { items: [], sourceCount: 0, errors: ["Se necesitan los dos equipos para investigar el partido."] };
   }
-  const queries = buildQueries(competition, homeTeam, awayTeam);
+  const queries = buildQueries(competition, homeTeam, awayTeam).filter(item => categories.includes(item.category));
   const requests = await Promise.all(queries.flatMap(query =>
     engines.map(engine => searchEngine(engine, query.query, fetchImpl)
       .then(result => ({ ...result, category: query.category })))
@@ -114,7 +124,7 @@ async function searchMatchEvidence(competition, homeTeam, awayTeam, {
   };
 }
 async function searchLineupNews(competition, homeTeam, awayTeam, options = {}) {
-  const result = await searchMatchEvidence(competition, homeTeam, awayTeam, options);
+  const result = await searchMatchEvidence(competition, homeTeam, awayTeam, { ...options, categories: ["lineups"] });
   return {
     source: "Búsqueda web multifuente",
     items: result.items.map(item => ({
@@ -130,4 +140,4 @@ async function searchLineupNews(competition, homeTeam, awayTeam, options = {}) {
     note: "Resultados encontrados en más de un buscador. Son pistas para contrastar; no se consideran confirmación oficial por sí solos."
   };
 }
-module.exports = { searchMatchEvidence, searchLineupNews, buildQueries, parseSearchRss, independentSources };
+module.exports = { searchMatchEvidence, searchLineupNews, buildQueries, parseSearchRss, independentSources, articleUrl };
