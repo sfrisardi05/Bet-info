@@ -77,13 +77,16 @@ function extractInlineTeamXI(text, team) {
     return key === teamKey || key === teamKey + ' starting xi' || key === teamKey + ' starting lineup' || key === teamKey + ' starting line up';
   });
   if (headingAt < 0) return null;
+  const parseNames = value => [...new Set(value.split(/[;,]/).map(name => name.trim()).filter(name => name.length > 2 && name.length < 45))].slice(0, 11);
   for (let i = headingAt + 1; i <= Math.min(headingAt + 4, lines.length - 1); i++) {
     const match = lines[i].match(/^(?:starting\s+xi|starting\s+line[ -]?up|line[ -]?up|titulares)\s*:\s*(.+)$/i);
-    if (!match) continue;
-    const names = match[1].split(/[;,]/).map(name => name.trim()).filter(name => name.length > 2 && name.length < 45);
-    return [...new Set(names)].slice(0, 11);
+    if (match) return parseNames(match[1]);
   }
-  return null;
+  const inline = lines.find(line => {
+    const lower = line.toLowerCase();
+    return lower.startsWith(team.toLowerCase() + ' starting xi:') || lower.startsWith(team.toLowerCase() + ' xi:');
+  });
+  return inline ? parseNames(inline.slice(inline.indexOf(':') + 1)) : null;
 }
 function extractLineups(text, home, away) {
   // Handle common portal formats such as 'Arsenal Starting XI: Raya, Timber, ...'.
