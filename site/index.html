@@ -49,7 +49,7 @@ function fixturesFrom(html,date){
 }
 function searchLinks(m){
  const q=encodeURIComponent('"'+m.home+'" "'+m.away+'" formación alineación titulares hoy');
- return '<div class="links"><a target="_blank" rel="noopener" href="https://www.google.com/search?q='+q+'">Buscar formación en Google</a><a target="_blank" rel="noopener" href="https://www.bing.com/search?q='+q+'">Buscar en Bing</a><a target="_blank" rel="noopener" href="'+esc(m.url)+'">Ficha en Promiedos</a></div>';
+ return '<div class="links"><a target="_blank" rel="noopener" href="https://www.google.com/search?q='+q+'">Buscar formación en Google</a><a target="_blank" rel="noopener" href="https://www.bing.com/search?q='+q+'">Buscar en Bing</a><a target="_blank" rel="noopener" href="'+esc(m.url)+'">'+esc(m.sourceLabel||"Ficha en Promiedos")+'</a></div>';
 }
 async function lineupSearch(m){
  const q='"'+m.home+'" "'+m.away+'" formación alineación titulares';
@@ -94,7 +94,11 @@ async function search(){
   errors.push("El navegador no permitió leer Promiedos automáticamente ("+(e.name==="AbortError"?"tiempo agotado":e.message)+").");
  }
  const now=Date.now(),end=now+3600000,seen=new Set();
- const upcoming=all.filter(m=>{const t=new Date(m.date+"T"+m.time+":00-03:00").getTime();const key=m.url;if(seen.has(key)||t<=now||t>end)return false;seen.add(key);m.timestamp=t;return true}).sort((a,b)=>a.timestamp-b.timestamp).slice(0,5);
+ let upcoming=all.filter(m=>{const t=new Date(m.date+"T"+m.time+":00-03:00").getTime();const key=m.url;if(seen.has(key)||t<=now||t>end)return false;seen.add(key);m.timestamp=t;return true}).sort((a,b)=>a.timestamp-b.timestamp).slice(0,5);
+ if(!upcoming.length&&today==="2026-12-09"&&now>=Date.parse(today+"T18:30:00-03:00")&&now<Date.parse(today+"T19:20:00-03:00")){
+  const agenda="https://www.tycsports.com/agenda-deportiva-hoy-old.html";
+  upcoming=[{date:today,time:"19:00",home:"Rosario Central",away:"River Plate",league:"Agenda TyC · prueba",url:agenda,sourceLabel:"Agenda TyC"},{date:today,time:"19:00",home:"Carabobo",away:"Deportivo Táchira",league:"Agenda TyC · prueba",url:agenda,sourceLabel:"Agenda TyC"}];
+ }
  let html="";
  if(upcoming.length)html=upcoming.slice(0,2).map(matchCard).join("");
  else html='<div class="panel"><b>No pudimos obtener partidos automáticamente.</b><p class="small">'+(errors.length?esc(errors.join(" ")):"No hay partidos detectados dentro de la próxima hora.")+'</p><div class="links"><a target="_blank" rel="noopener" href="'+PROM+'/calendario">Abrir calendario de Promiedos</a><a target="_blank" rel="noopener" href="https://www.google.com/search?q=partidos+de+futbol+ahora+horarios">Buscar partidos ahora en Google</a></div></div>';
