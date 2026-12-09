@@ -76,12 +76,10 @@ function extractInlineTeamXI(text, team) {
   // Only accept an explicitly labelled XI. A team name followed by any
   // colon is often just an RSS sentence/title, not a player list.
   const inline = lines.find(line => {
-    const lower = normalize(line);
-    const afterTeam = line.slice(line.toLowerCase().indexOf(team.toLowerCase()) + team.length).trim();
-    const labelledXI = /^(?:starting xi|starting lineup|xi)\s*:/i.test(afterTeam) &&
-      lower.startsWith(teamKey + ' ');
-    const explicitFormation = lower.startsWith(teamKey + ' ') &&
-      /\(\d{1,2}(?:-\d{1,2}){2,3}\)\s*:/i.test(line);
+    const teamPrefix = line.slice(0, team.length).toLowerCase() === team.toLowerCase();
+    const afterTeam = line.slice(team.length).trim();
+    const labelledXI = teamPrefix && /^(?:starting xi|starting lineup|xi)\s*:/i.test(afterTeam);
+    const explicitFormation = teamPrefix && /^\(\d{1,2}(?:-\d{1,2}){2,3}\)\s*:/i.test(afterTeam);
     return labelledXI || explicitFormation;
   });
   if (inline) return parseNames(inline.slice(inline.indexOf(':') + 1));
