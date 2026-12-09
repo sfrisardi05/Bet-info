@@ -262,3 +262,22 @@ test("still extracts explicitly labelled inline starting XIs", () => {
  assert.equal(result.data[0].startXI.length, 11);
  assert.equal(result.data[1].startXI.length, 11);
 });
+
+
+test("opens an exact match page found on a portal even when its title does not mention lineups", async () => {
+ const home=Array.from({length:11},(_,i)=>"Home Player "+(i+1)).join("\\n");
+ const away=Array.from({length:11},(_,i)=>"Away Player "+(i+1)).join("\\n");
+ const result=await extractArticleLineups([{
+  title:"Team A vs Team B - Match Centre",
+  url:"https://portal.example/match/team-a-team-b",
+  source:"Sports Portal",
+  rssDescription:"Team A vs Team B"
+ }],"Team A","Team B",async()=>({
+  ok:true,
+  text:async()=>"Starting lineup\\nTeam A\\n"+home+"\\nTeam B\\n"+away
+ }));
+ assert.equal(result.status,"unconfirmed_from_portal");
+ assert.equal(result.source,"Sports Portal");
+ assert.equal(result.data.length,2);
+ assert.equal(result.data[0].startXI.length,11);
+});
