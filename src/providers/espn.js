@@ -149,7 +149,7 @@ function buildPortalAnalysis(summary, homeTeam, awayTeam) {
   };
 }
 async function getMatchData({ date, competition, homeTeam, awayTeam, fetchImpl = fetch } = {}) {
-  const slug = LEAGUES[competition?.leagueId];
+  const slug = competition?.slug || LEAGUES[competition?.leagueId];
   if (!slug) return { status: "unavailable", error: "Competición no cubierta por ESPN." };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ""))) {
     return { status: "unavailable", error: "Fecha inválida para consultar ESPN." };
