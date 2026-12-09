@@ -41,7 +41,7 @@ test("builds a preview from the match portal without API or AI providers", async
   }
  });
  assert.equal(result.analysis.status,"portal_based");
- assert.match(result.analysis.scenario,/Team A are top/);
+ assert.match(result.analysis.factors.join(" "),/Team A está 1º/);
  assert.equal(result.injuries.status,"unavailable");
  assert.equal(result.sources.length,2);
  assert.equal(result.aiAnalysisStatus,undefined);
