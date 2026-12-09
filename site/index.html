@@ -80,24 +80,19 @@ async function tryFetch(url,opts={}){
 async function search(){
  status.textContent="Consultando partidos próximos…";
  root.innerHTML='<div class="panel">Buscando partidos en Promiedos. Si el navegador bloquea una fuente, seguimos sin trabar la página.</div>';
- const today=dateAR(),tomorrow=new Date(today+"T12:00:00-03:00");tomorrow.setDate(tomorrow.getDate()+1);
- const dates=[today,tomorrow.toLocaleDateString("en-CA",{timeZone:"America/Argentina/Buenos_Aires"})];
+ const today=dateAR();
  let all=[],errors=[];
  try{
   const sourceHtml=await tryFetch(PROM+"/calendario");
-  for(const date of dates)all.push(...fixturesFrom(sourceHtml,date));
+  all=fixturesFrom(sourceHtml,today);
  }catch(e){
   errors.push("El navegador no permitió leer Promiedos automáticamente ("+(e.name==="AbortError"?"tiempo agotado":e.message)+").");
  }
  const now=Date.now(),end=now+3600000,seen=new Set();
  let upcoming=all.filter(m=>{const t=new Date(m.date+"T"+m.time+":00-03:00").getTime();const key=m.url;if(seen.has(key)||t<=now||t>end)return false;seen.add(key);m.timestamp=t;return true}).sort((a,b)=>a.timestamp-b.timestamp).slice(0,5);
- if(!upcoming.length&&today==="2026-12-09"&&now>=Date.parse(today+"T18:30:00-03:00")&&now<Date.parse(today+"T19:20:00-03:00")){
-  const agenda="https://www.tycsports.com/agenda-deportiva-hoy-old.html";
-  upcoming=[{date:today,time:"19:00",home:"Rosario Central",away:"River Plate",league:"Agenda TyC · prueba",url:agenda,sourceLabel:"Agenda TyC"},{date:today,time:"19:00",home:"Carabobo",away:"Deportivo Táchira",league:"Agenda TyC · prueba",url:agenda,sourceLabel:"Agenda TyC"}];
- }
  let html="";
  if(upcoming.length)html=upcoming.slice(0,2).map(matchCard).join("");
- else html='<div class="panel"><b>No pudimos obtener partidos automáticamente.</b><p class="small">'+(errors.length?esc(errors.join(" ")):"No hay partidos detectados dentro de la próxima hora.")+'</p><div class="links"><a target="_blank" rel="noopener" href="'+PROM+'/calendario">Abrir calendario de Promiedos</a><a target="_blank" rel="noopener" href="https://www.google.com/search?q=partidos+de+futbol+ahora+horarios">Buscar partidos ahora en Google</a></div></div>';
+ else html='<div class="panel"><b>No hay partidos que comiencen en los próximos 60 minutos.</b><p class="small">'+(errors.length?esc(errors.join(" ")) :"La agenda de hoy no tiene partidos dentro de los próximos 60 minutos.")+'</p><div class="links"><a target="_blank" rel="noopener" href="'+PROM+'/calendario">Abrir calendario de Promiedos</a><a target="_blank" rel="noopener" href="https://www.google.com/search?q=partidos+de+futbol+ahora+horarios">Buscar partidos ahora en Google</a></div></div>';
  if(errors.length&&upcoming.length)html+='<div class="notice small">'+esc(errors.join(" "))+' Se muestran igualmente los partidos que sí se pudieron obtener.</div>';
  root.innerHTML=html;
  visibleMatches=upcoming.slice(0,2);
