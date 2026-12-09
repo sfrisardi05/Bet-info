@@ -8,7 +8,7 @@ const root=document.getElementById("matches"),esc=v=>String(v??"").replace(/[&<>
 const arr=v=>Array.isArray(v)?v:[];
 function lineupView(m){
  const teams=arr(m.lineup?.data);
- if(!teams.length)return "";
+ if(!teams.length)return '<div class="tag">Sin formación publicada</div><p class="small">Todavía no hay una alineación probable o confirmada disponible en las fuentes consultadas.</p>';
  const status=m.lineup?.status;
  const certainty=status==="available_from_api"?"Confirmada · fuente API":status==="probable_from_portal"?"Probable · portal deportivo":status==="confirmed_from_portal"?"Confirmada · portal deportivo":"Sin confirmar";
  const playerBadge=p=>p.certainty==="probable"?"Probable":p.certainty==="possible"?"Posible":status==="confirmed_from_portal"?"Confirmado":status==="probable_from_portal"?"Probable":"Sin confirmar";
@@ -22,7 +22,7 @@ function lineupView(m){
 }
 function injuriesView(m){
  const items=arr(m.injuries?.data);
- if(!items.length)return "";
+ if(!items.length)return '<p class="small">No hay bajas confirmadas en las fuentes consultadas.</p>';
  return items.map(x=>'<div class="absence"><b>'+esc(x.player?.name||'Jugador sin identificar')+'</b><span class="small">'+esc(x.team?.name||'Equipo no informado')+' · '+esc(x.player?.reason||x.player?.type||'Motivo no informado')+(x.certainty==='reported_by_media'?' · Reportado por medios':'')+'</span></div>').join('');
 }
 function researchView(a){
