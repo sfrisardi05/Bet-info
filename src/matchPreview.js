@@ -90,7 +90,7 @@ async function buildMatchPreview({fixtureId,competition,homeTeam,awayTeam,homeTe
   recentAvailable?getRecentFixtures({team:homeTeamId,last:5}):Promise.resolve({data:[]}),
   recentAvailable?getRecentFixtures({team:awayTeamId,last:5}):Promise.resolve({data:[]}),
   recentAvailable?getHeadToHead({home:homeTeamId,away:awayTeamId,last:5}):Promise.resolve({data:[]}),
-  leagueId&&season?getStandings({league:leagueId,season}):Promise.resolve({data:[]})
+  leagueId&&season&&Number(season)<=2024?getStandings({league:leagueId,season}):Promise.resolve({data:[]})
  ]);
  const apiLineups=lr.status==="fulfilled"?lr.value.data:[],apiInjuries=ir.status==="fulfilled"?ir.value.data:[];
  const lineups=apiLineups.length?apiLineups:newsLineups;
