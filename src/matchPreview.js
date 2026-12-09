@@ -17,7 +17,9 @@ function extractSpanishAnalysis(text, home, away) {
   const facts = [], stats = {};
   const lower = text.toLowerCase();
   for (const team of [home, away]) {
-    const at = lower.indexOf(team.toLowerCase());
+    const unbeatenAt = lower.indexOf(team.toLowerCase() + " are unbeaten");
+    const formAt = lower.indexOf(team.toLowerCase() + " have won");
+    const at = unbeatenAt >= 0 ? unbeatenAt : formAt;
     if (at < 0) continue;
     const fragment = text.slice(at, at + 240);
     const unbeaten = fragment.match(/(?:are|is) unbeaten in their last (\d+) matches/i);
