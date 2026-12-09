@@ -18,3 +18,5 @@ jobs:
           node-version: 20
       - name: Run tests
         run: npm test
+      - name: Check live Promiedos access (non-blocking)
+        run: node src/promiedosSmoke.js
