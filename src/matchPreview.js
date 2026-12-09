@@ -97,7 +97,7 @@ function extractLineups(text, home, away) {
     status: explicitlyConfirmed && !notAnnounced ? "confirmed_from_portal" : "probable_from_portal",
     source: "Portal deportivo",
     data: [
-      { team: { name: home }, formation: null, startXI: unique.slice(0, 11).map(name => ({ player: { name }, certainty: notAnnounced ? "probable" : "confirmed" })), substitutes: [] },
+      { team: { name: home }, formation: null, startXI: unique.slice(0, 11).map(name => ({ player: { name }, certainty: explicitlyConfirmed && !notAnnounced ? "confirmed" : "probable" })), substitutes: [] },
       { team: { name: away }, formation: null, startXI: unique.slice(11, 22).map(name => ({ player: { name }, certainty: notAnnounced ? "probable" : "confirmed" })), substitutes: [] }
     ]
   };
