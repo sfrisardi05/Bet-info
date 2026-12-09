@@ -97,7 +97,7 @@ function extractLineups(text, home, away) {
     const notAnnounced = /line.?ups? not announced yet|teams? not announced|line.?up pending/i.test(text);
     const sectionConfirmed = /confirmed line[ -]?up|official line[ -]?up|line[ -]?up confirmed|alineaci[oó]n confirmada|once confirmado|formaci[oó]n oficial|titulares confirmados/i.test(section);
     const sectionPossible = /possible\\s+(?:starting\\s+)?line[ -]?up|possible xi|posible\\s+(?:formaci[oó]n|alineaci[oó]n|once)/i.test(headings[index][0] + " " + section);
-    const certainty = notAnnounced ? "probable" : sectionConfirmed ? "confirmed" : sectionPossible ? "possible" : "probable";
+    const certainty = sectionConfirmed ? "confirmed" : sectionPossible ? "possible" : "probable";
     const byTeam = homeFirst
       ? [{ team: home, names: firstNames }, { team: away, names: secondNames }]
       : [{ team: away, names: firstNames }, { team: home, names: secondNames }];
