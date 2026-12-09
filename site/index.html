@@ -74,7 +74,7 @@ async function lineupSearch(m){
 }
 function matchCard(m,i){
  const d=new Date(m.date+"T"+m.time+":00-03:00");
- return '<article class="match"><div class="league">'+esc(m.league)+'</div><div class="teams"><span>'+esc(m.home)+'</span><span class="vs">VS</span><span>'+esc(m.away)+'</span></div><div class="meta">'+esc(fmtDate(d))+' · Hora Argentina</div><div class="section"><h2>Formación</h2><button type="button" class="lineup-button" data-match="'+i+'">Buscar formación</button><div id="lineup-'+i+'"><p class="small">Todavía no se buscó. Tocá el botón para consultar este partido.</p></div>'+searchLinks(m)+'</div></article>';
+ return '<article class="match"><div class="league">'+esc(m.league)+'</div><div class="teams"><span>'+esc(m.home)+'</span><span class="vs">VS</span><span>'+esc(m.away)+'</span></div><div class="meta">'+esc(fmtDate(d))+' · Hora Argentina</div><div class="section"><h2>Formación</h2><button type="button" class="lineup-button" data-match="'+i+'">Buscar formación en la web</button><div id="lineup-'+i+'"><p class="small">Todavía no se buscó. Tocá el botón para consultar este partido.</p></div>'+searchLinks(m)+'</div></article>';
 }
 async function tryFetch(url,opts={}){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),4500);
@@ -109,17 +109,17 @@ async function search(){
  btn.disabled=false;
 }
 let visibleMatches=[];
-root.addEventListener("click",async event=>{
+root.addEventListener("click",event=>{
  const button=event.target.closest(".lineup-button");
  if(!button)return;
  const m=visibleMatches[Number(button.dataset.match)];
  if(!m)return;
  const target=$("lineup-"+button.dataset.match);
- button.disabled=true;button.textContent="Buscando…";
- target.innerHTML='<p class="small">Consultando fuentes para '+esc(m.home)+' - '+esc(m.away)+'…</p>';
- try{target.innerHTML=await lineupSearch(m);}
- catch(e){target.innerHTML='<p class="small">No se pudo completar esta búsqueda. Probá los enlaces directos.</p>';}
- button.disabled=false;button.textContent="Volver a buscar formación";
+ const q='"'+m.home+'" "'+m.away+'" formación alineación titulares';
+ const url="https://www.google.com/search?q="+encodeURIComponent(q);
+ window.open(url,"_blank","noopener");
+ target.innerHTML='<p class="small">Se abrió la búsqueda web de este partido. Revisá los resultados y la fecha de publicación. <b>BetInfo no pudo verificar automáticamente una formación</b>; por eso no muestra nombres como confirmados.</p>';
+ button.textContent="Volver a buscar formación";
 });
 $("search").addEventListener("click",search);
 </script></body></html>
