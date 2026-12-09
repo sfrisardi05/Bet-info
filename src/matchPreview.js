@@ -69,7 +69,7 @@ function extractSpanishAnalysis(text, home, away) {
   return { scenario: scenario.trim(), factors: facts, confidence: facts.length >= 3 ? "media" : "baja" };
 }
 function extractLineups(text, home, away) {
-  const heading = /(?:starting\s+(?:line[ -]?up|xi)|probable\s+(?:line[ -]?up|xi)|line[ -]?ups?)/gi;
+  const heading = /(?:starting\s+(?:line[ -]?up|xi)|probable\s+(?:line[ -]?up|xi)|possible\s+(?:line[ -]?up|xi)|line[ -]?ups?)/gi;
   const headings = [...text.matchAll(heading)];
   if (!headings.length) return { status: "not_published", data: [] };
   const ignored = /^(line[ -]?ups?|starting\s+(?:line[ -]?up|xi)|probable\s+(?:line[ -]?up|xi)|missing players|no missing players|team matches|form|related matches|show more|home|away|substitutes|bench|goalkeepers?|defenders?|midfielders?|forwards?|match information)$/i;
@@ -106,14 +106,14 @@ function extractLineups(text, home, away) {
         startXI: group.names.map(name => ({ player: { name }, certainty })), substitutes: [] };
     });
     return {
-      status: certainty === "confirmed" ? "confirmed_from_portal" : "probable_from_portal",
+      status: certainty === "confirmed" ? "confirmed_from_portal" : certainty === "possible" ? "possible_from_portal" : "probable_from_portal",
       source: "Promiedos",
       data
     };
   }
   return { status: "not_published", data: [] };
 }
-function extractEspnLineups(summary, home, away) {
+function extractEspnLineups(summary, home, away, eventState = "pre") {
   const rosters = Array.isArray(summary?.rosters) ? summary.rosters : [];
   if (rosters.length < 2) return { status: "not_published", data: [] };
   const teams = [home, away];
@@ -121,13 +121,13 @@ function extractEspnLineups(summary, home, away) {
     const rosterBlock = rosters[index] || {};
     const roster = Array.isArray(rosterBlock.roster) ? rosterBlock.roster : [];
     const starters = roster.filter(player => player?.starter === true && player?.athlete?.displayName)
-      .map(player => ({ player: { name: player.athlete.displayName }, certainty: "confirmed" }));
+      .map(player => ({ player: { name: player.athlete.displayName }, certainty: eventState === "in" || eventState === "post" ? "confirmed" : "probable" }));
     const apiTeamName = summary?.boxscore?.form?.[index]?.team?.displayName ||
       rosterBlock?.team?.displayName || teamName;
     return { team: { name: apiTeamName }, formation: rosterBlock.formation || null, startXI: starters, substitutes: [] };
   });
   if (data.some(team => team.startXI.length !== 11)) return { status: "not_published", data: [] };
-  return { status: "confirmed_from_portal", source: "ESPN", data };
+  const confirmed = eventState === "in" || eventState === "post";\n  return { status: confirmed ? "confirmed_from_portal" : "probable_from_portal", source: "ESPN", data };
 }
 function extractAbsences(text) {
   const start = text.toLowerCase().indexOf("missing players");
@@ -178,7 +178,7 @@ async function buildMatchPreview({ date, competition, homeTeam, awayTeam, url, f
     } catch (error) { espnError = error.message; }
   }
   if (lineup.status === "not_published" && espn?.status === "available") {
-    const espnLineup = extractEspnLineups(espn.summary, homeTeam, awayTeam);
+    const espnLineup = extractEspnLineups(espn.summary, homeTeam, awayTeam, espn.eventState || "pre");
     if (espnLineup.status !== "not_published") lineup = espnLineup;
   }
   const analysis = espn?.analysis?.status === "portal_based" || espn?.analysis?.status === "limited"
