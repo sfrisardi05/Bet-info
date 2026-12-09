@@ -69,19 +69,27 @@ function extractSpanishAnalysis(text, home, away) {
   return { scenario: scenario.trim(), factors: facts, confidence: facts.length >= 3 ? "media" : "baja" };
 }
 function extractLineups(text, home, away) {
-  const start = text.toLowerCase().lastIndexOf("starting lineup");
-  if (start < 0) return { status: "not_published", data: [] };
-  const tail = text.slice(start + "starting lineup".length);
-  const end = ["related matches", "create your lineup", "follow "].map(term => tail.toLowerCase().indexOf(term))
-    .filter(index => index >= 0);
-  const section = end.length ? tail.slice(0, Math.min(...end)) : tail.slice(0, 1600);
-  const names = section.split("\n").map(x => x.replace(/^[-•*\d. ]+/, "").trim())
-    .filter(x => x && x.length > 2 && x.length < 45 &&
-      !/^(lineups|starting lineup|missing players|no missing players|team matches|form|related matches|show more)$/i.test(x) &&
-      !/\b(injured|suspended|matches missed|expected return|goalkeeper|defender|forward|midfielder)\b/i.test(x));
-  const unique = [...new Set(names)];
+  // A match page can contain several lineup widgets (including empty or generic
+  // ones). Inspect every heading and keep the section with the most real names,
+  // rather than blindly taking the last occurrence.
+  const heading = /(?:starting\s+(?:line[ -]?up|xi)|probable\s+(?:line[ -]?up|xi)|line[ -]?ups?)/gi;
+  const headings = [...text.matchAll(heading)];
+  if (!headings.length) return { status: "not_published", data: [] };
+  const ignored = /^(line[ -]?ups?|starting\s+(?:line[ -]?up|xi)|probable\s+(?:line[ -]?up|xi)|missing players|no missing players|team matches|form|related matches|show more|home|away|substitutes|bench|goalkeepers?|defenders?|midfielders?|forwards?|match information)$/i;
+  const candidates = headings.map((match, index) => {
+    const from = match.index + match[0].length;
+    const next = headings[index + 1]?.index ?? text.length;
+    const section = text.slice(from, Math.min(next, from + 2400));
+    const names = section.split(/\n|\r|\s{2,}|(?<=\))\s+/)
+      .map(value => value.replace(/^[-•*\d.)\s]+/, "").replace(/\s*\([^)]*\)\s*$/, "").trim())
+      .filter(value => value.length > 2 && value.length < 45 && !ignored.test(value) &&
+        !/\b(injured|suspended|matches missed|expected return|goalkeeper|defender|forward|midfielder|substitute|lineup|formation)\b/i.test(value) &&
+        !/^\d{1,2}(?::\d{2})?$/.test(value));
+    return [...new Set(names)];
+  });
+  const unique = candidates.sort((a, b) => b.length - a.length)[0] || [];
   if (unique.length < 22) return { status: "not_published", data: [] };
-  const notAnnounced = /line.?ups? not announced yet/i.test(text);
+  const notAnnounced = /line.?ups? not announced yet|teams? not announced|line.?up pending/i.test(text);
   return {
     status: notAnnounced ? "probable_from_portal" : "confirmed_from_portal",
     source: "Portal deportivo",
