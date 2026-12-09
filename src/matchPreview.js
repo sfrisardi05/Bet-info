@@ -1,4 +1,3 @@
-const apiFootball=require("./providers/apiFootball");
 const {searchLineupNews}=require("./providers/freeNews");
 const {analyzeNewsArticles}=require("./ai/analyzeArticles");
 const {buildMatchAnalysis}=require("./analysis/matchAnalysis");
