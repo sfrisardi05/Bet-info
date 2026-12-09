@@ -126,3 +126,25 @@ test("does not split an unlabelled list of 22 players between the two teams", ()
  assert.equal(result.status,"not_published");
  assert.deepEqual(result.data,[]);
 });
+
+\ntest("classifies an explicitly possible XI as possible, never confirmed", () => {
+ const home=Array.from({length:11},(_,i)=>"Home Player "+(i+1)).join("\\n");
+ const away=Array.from({length:11},(_,i)=>"Away Player "+(i+1)).join("\\n");
+ const result=extractLineups("Possible lineup\\nTeam A\\n"+home+"\\nTeam B\\n"+away,"Team A","Team B");
+ assert.equal(result.status,"possible_from_portal");
+ assert.ok(result.data.every(team=>team.startXI.every(player=>player.certainty==="possible")));
+});
+
+test("does not confirm a lineup from a confirmation phrase elsewhere on the page", () => {
+ const home=Array.from({length:11},(_,i)=>"Home Player "+(i+1)).join("\\n");
+ const away=Array.from({length:11},(_,i)=>"Away Player "+(i+1)).join("\\n");
+ const result=extractLineups("Official line-up confirmed in another match\\nStarting lineup\\nTeam A\\n"+home+"\\nTeam B\\n"+away,"Team A","Team B");
+ assert.equal(result.status,"probable_from_portal");
+});
+
+test("treats pre-match ESPN starters as probable and live or completed match starters as confirmed", () => {
+ const makeRoster=prefix=>({roster:Array.from({length:11},(_,i)=>({starter:true,athlete:{displayName:prefix+" "+i}}))});
+ const summary={rosters:[makeRoster("Home"),makeRoster("Away")]};
+ assert.equal(extractEspnLineups(summary,"Team A","Team B","pre").status,"probable_from_portal");
+ assert.equal(extractEspnLineups(summary,"Team A","Team B","in").status,"confirmed_from_portal");
+});
