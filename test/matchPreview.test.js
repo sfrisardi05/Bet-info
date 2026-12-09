@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { buildMatchPreview, extractPreview, extractLineups, extractAbsences, extractSpanishAnalysis } = require("../src/matchPreview");
+const { buildMatchPreview, extractPreview, extractLineups, extractEspnLineups, extractAbsences, extractSpanishAnalysis } = require("../src/matchPreview");
 
 test("extracts a match-specific preview from the portal page", () => {
  const text = "Arsenal vs Real Madrid preview\nArsenal are 7th in the table with 11 points. Real Madrid have won three of their last five. The last meetings averaged 2.0 goals.\nMatch information";
@@ -63,4 +63,44 @@ test("chooses the fullest lineup section instead of a later empty widget", () =>
  assert.equal(result.data.length,2);
  assert.equal(result.data[0].startXI.length,11);
  assert.equal(result.data[1].startXI[10].player.name,"Player 22");
+});
+
+test("extracts a confirmed starting XI from the free ESPN match sheet", () => {
+ const makeRoster = prefix => ({ roster: Array.from({length:16},(_,i)=>({
+  starter:i<11, athlete:{displayName:prefix+" Player "+(i+1)}
+ })) });
+ const summary = {
+  rosters:[makeRoster("Home"),makeRoster("Away")],
+  boxscore:{form:[{team:{displayName:"Team A"}},{team:{displayName:"Team B"}}]}
+ };
+ const result=extractEspnLineups(summary,"Team A","Team B");
+ assert.equal(result.status,"confirmed_from_portal");
+ assert.equal(result.source,"ESPN");
+ assert.equal(result.data[0].startXI.length,11);
+ assert.equal(result.data[1].startXI[0].player.name,"Away Player 1");
+});
+
+test("does not publish an ESPN lineup unless both teams have eleven confirmed starters", () => {
+ const summary = { rosters:[
+  {roster:Array.from({length:11},(_,i)=>({starter:true,athlete:{displayName:"Home "+i}}))},
+  {roster:Array.from({length:10},(_,i)=>({starter:true,athlete:{displayName:"Away "+i}}))}
+ ]};
+ assert.equal(extractEspnLineups(summary,"Team A","Team B").status,"not_published");
+});
+
+test("uses ESPN lineup as fallback while preserving Promiedos as the main source", async () => {
+ const makeRoster = prefix => ({ roster:Array.from({length:11},(_,i)=>({starter:true,athlete:{displayName:prefix+" "+i}})) });
+ const result=await buildMatchPreview({
+  date:"2026-12-08",competition:{name:"Premier League",leagueId:39},homeTeam:"Team A",awayTeam:"Team B",
+  url:"https://www.promiedos.com.ar/game/team-a-team-b/abc",
+  providers:{
+   getMatchPage:async()=>({url:"https://www.promiedos.com.ar/game/team-a-team-b/abc",text:"No lineup section available"}),
+   searchLineupNews:async()=>({items:[]}),
+   getMatchData:async()=>({status:"available",url:"https://www.espn.com/soccer/match/test",analysis:{status:"limited"},summary:{rosters:[makeRoster("Home"),makeRoster("Away")]}})
+  }
+ });
+ assert.equal(result.lineup.status,"confirmed_from_portal");
+ assert.equal(result.lineup.source,"ESPN");
+ assert.equal(result.sources[0].name,"Promiedos");
+ assert.equal(result.sources[1].name,"ESPN");
 });
