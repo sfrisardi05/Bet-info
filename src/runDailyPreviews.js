@@ -18,7 +18,7 @@ async function main() {
   const requestedDate = process.env.MATCH_DATE;
   const date = requestedDate || buenosAiresDate();
   const dates = [date];
-  const maxMatches = Math.max(1, Math.min(Number(process.env.MAX_MATCHES || 10), 10));
+  const maxMatches = Math.max(1, Math.min(Number(process.env.MAX_MATCHES || 40), 40));
   const windowMinutes = "resto del día";
   console.log(`Bet-info | Formaciones para todos los partidos pendientes de hoy | ${dates.join(", ")} (hora Argentina)`);
 
