@@ -134,11 +134,7 @@ root.addEventListener("click",async event=>{
  expandedMatches.add(i);
  target.innerHTML='<h2>Formación</h2><p class="small">Buscando noticias y publicaciones disponibles…</p>';
  const found=await lineupSearch(m);
- if(found.includes("<ul>")){
-  target.innerHTML='<h2>Información encontrada para revisar</h2>'+found;
- }else{
-  target.innerHTML='<h2>Formación no disponible por ahora</h2><p class="small">No pudimos recuperar una formación automáticamente. Cuando haya información disponible, aparecerá acá. No vamos a inventar nombres ni marcarla como confirmada.</p>';
- }
+ target.innerHTML='<h2>Formación</h2>'+found;
 });
 search();
 </script></body></html>
