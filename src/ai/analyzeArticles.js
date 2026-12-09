@@ -13,7 +13,7 @@ function cleanHtml(html) {
 }
 function rssFallback(article, reason) {
   const snippet = cleanHtml(article.rssDescription || article.description || "");
-  if (snippet.length >= 60) return { ...article, articleText: snippet, articleTextSource: "google_news_rss_snippet", readError: reason || null };
+  if (snippet.length >= 25) return { ...article, articleText: snippet, articleTextSource: "google_news_rss_snippet", readError: reason || null };
   return { ...article, articleText: "", readError: reason || "La nota y el resumen RSS no contienen texto suficiente." };
 }
 async function readArticle(article, fetchImpl = fetch) {
