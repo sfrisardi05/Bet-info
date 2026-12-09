@@ -6,10 +6,10 @@ function decode(value = "") {
     .replace(/&lt;/g, "<").replace(/&gt;/g, ">").trim();
 }
 function plain(html = "") {
-  return decode(String(html).replace(/<(script|style|noscript)[^>]*>[\\s\\S]*?<\\/\\1>/gi, " ")
-    .replace(/<\\/(p|div|li|h1|h2|h3|h4|section|tr|article)>/gi, "\\n")
-    .replace(/<br\\s*\\/?>/gi, "\\n").replace(/<[^>]+>/g, " "))
-    .replace(/[ \\t]+/g, " ").replace(/\\n\\s+/g, "\\n").replace(/\\n{2,}/g, "\\n").trim();
+  return decode(String(html).replace(/<(script|style|noscript)[^>]*>[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<\/(p|div|li|h1|h2|h3|h4|section|tr|article)>/gi, "\n")
+    .replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, " "))
+    .replace(/[ \t]+/g, " ").replace(/\n\s+/g, "\n").replace(/\n{2,}/g, "\n").trim();
 }
 const COMPETITIONS = [
   ["Liga Profesional", /liga profesional(?!.*reserva)/i, 128],
@@ -46,18 +46,18 @@ function competitionFromContext(context = "") {
   return selected;
 }
 function dateFromContext(context = "", year = 2026) {
-  const dates = [...context.matchAll(/\\b(\\d{2})\\/(\\d{2})\\b/g)];
+  const dates = [...context.matchAll(/\b(\d{2})\/(\d{2})\b/g)];
   if (!dates.length) return null;
   const last = dates[dates.length - 1];
-  return `${year}-${last[2]}-${last[1]}`;
+  return year + "-" + last[2] + "-" + last[1];
 }
 function extractFixtures(html, date) {
   const matches = [];
-  const anchorRe = /<a\\b([^>]*href=["']([^"']*\\/game\\/[^"']+)["'][^>]*)>([\\s\\S]*?)<\\/a>/gi;
+  const anchorRe = /<a\b([^>]*href=["']([^"']*\/game\/[^"']+)["'][^>]*)>([\s\S]*?)<\/a>/gi;
   let found;
   while ((found = anchorRe.exec(html))) {
-    const label = plain(found[3]).replace(/\\s+/g, " ").trim();
-    const match = label.match(/^(\\d{1,2}:\\d{2})\\s+(.+?)\\s+VS\\s+(.+?)$/i);
+    const label = plain(found[3]).replace(/\s+/g, " ").trim();
+    const match = label.match(/^(\d{1,2}:\d{2})\s+(.+?)\s+VS\s+(.+?)$/i);
     if (!match) continue;
     const before = plain(html.slice(0, found.index));
     const fixtureDate = dateFromContext(before, Number(date.slice(0, 4)));
@@ -74,7 +74,7 @@ function extractFixtures(html, date) {
   return matches;
 }
 async function getDailyFixtures({ date, fetchImpl = fetch } = {}) {
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(date || ""))) throw new Error("Fecha inválida para buscar partidos.");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ""))) throw new Error("Fecha inválida para buscar partidos.");
   const response = await fetchImpl(BASE + "/calendario", {
     headers: { "User-Agent": "Mozilla/5.0 (compatible; Bet-info/1.0)", "Accept-Language": "es-AR,es;q=0.9" },
     signal: AbortSignal.timeout(20000)
