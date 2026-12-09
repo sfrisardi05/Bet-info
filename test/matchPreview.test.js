@@ -231,3 +231,16 @@ test("shows a partial lineup when only one team's XI is found", () => {
  assert.equal(result.data[0].startXI.length, 3);
  assert.equal(result.data[1].startXI.length, 0);
 });
+
+
+test("extracts probable XIs from portal format with team and formation on one line", () => {
+ const article = `Alineaciones probables
+Arsenal (4-2-3-1): David Raya, Jurien Timber, William Saliba, Gabriel Magalhaes, Piero Hincapie, Myles Lewis-Skelly, Martin Odegaard, Declan Rice, Noni Madueke, Viktor Gyokeres, Christos Tzolis
+Real Madrid (4-2-3-1): Thibaut Courtois, Federico Valverde, Antonio Rudiger, Dean Huijsen, Marc Cucurella, Aurelien Tchouameni, Jude Bellingham, Eduardo Camavinga, Arda Guler, Kylian Mbappe, Yan Diomande`;
+ const result = extractLineups(article, "Arsenal", "Real Madrid");
+ assert.equal(result.status, "probable_from_portal");
+ assert.deepEqual(result.data.map(team => team.startXI.length), [11, 11]);
+ assert.equal(result.data[0].startXI[0].player.name, "David Raya");
+ assert.equal(result.data[1].startXI[10].player.name, "Yan Diomande");
+ assert.ok(result.data.every(team => team.startXI.every(player => player.certainty === "probable")));
+});
