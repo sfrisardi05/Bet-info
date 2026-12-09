@@ -77,7 +77,7 @@ function extractLineups(text, home, away) {
     .map(value => value.replace(/^[-•*\d.)\s]+/, "").replace(/\s*\([^)]*\)\s*$/, "").trim())
     .filter(value => value.length > 2 && value.length < 45 && !ignored.test(value) &&
       !/\b(injured|suspended|matches missed|expected return|goalkeeper|defender|forward|midfielder|substitute|lineup|formation)\b/i.test(value) &&
-      !/^\d{1,2}(?::\d{2})?$/.test(value))];
+      !/^\d{1,2}(?::\d{2})?$/.test(value)))];
   for (let index = 0; index < headings.length; index++) {
     const from = headings[index].index + headings[index][0].length;
     const next = headings[index + 1]?.index ?? text.length;
