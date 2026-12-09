@@ -20,3 +20,5 @@ jobs:
         run: npm test
       - name: Check live Promiedos access (non-blocking)
         run: node src/promiedosSmoke.js
+      - name: Check match details from secondary portal (non-blocking)
+        run: node src/portalMatchSmoke.js
