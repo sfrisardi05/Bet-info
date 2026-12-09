@@ -93,14 +93,14 @@ function extractLineups(text, home, away) {
   // Handle common portal formats such as 'Arsenal Starting XI: Raya, Timber, ...'.
   const inlineHome = extractInlineTeamXI(text, home);
   const inlineAway = extractInlineTeamXI(text, away);
-  if (inlineHome?.length && inlineAway?.length) {
+  if (inlineHome?.length || inlineAway?.length) {
     const confirmed = /confirmed (?:team news|line[ -]?ups?)|alineaci[oó]n(?:es)? confirmada|once confirmado|formaci[oó]n oficial/i.test(text);
     const probable = /probable|predicted|possible|posible/i.test(text);
     const certainty = confirmed ? 'confirmed' : probable ? 'probable' : 'unconfirmed';
     const status = confirmed ? 'confirmed_from_portal' : probable ? 'probable_from_portal' : 'unconfirmed_from_portal';
     return { status, source: 'Portal deportivo', data: [
-      { team: { name: home }, formation: null, startXI: inlineHome.map(name => ({ player: { name }, certainty })), substitutes: [] },
-      { team: { name: away }, formation: null, startXI: inlineAway.map(name => ({ player: { name }, certainty })), substitutes: [] }
+      { team: { name: home }, formation: null, startXI: (inlineHome || []).map(name => ({ player: { name }, certainty })), substitutes: [] },
+      { team: { name: away }, formation: null, startXI: (inlineAway || []).map(name => ({ player: { name }, certainty })), substitutes: [] }
     ] };
   }
   // Promiedos and other portals may publish partial XIs under Spanish or English headings.
@@ -128,7 +128,7 @@ function extractLineups(text, home, away) {
     const secondStart = secondAt + (homeFirst ? away.length : home.length);
     const secondNames = extractNames(section.slice(secondStart)).slice(0, 11);
     // At least one identified player per team is enough to show a partial lineup.
-    if (!firstNames.length || !secondNames.length) continue;
+    if (!firstNames.length && !secondNames.length) continue;
     const previousHeading = headings[index - 1];
     const previousLabel = previousHeading &&
       headings[index].index - (previousHeading.index + previousHeading[0].length) < 80 &&
