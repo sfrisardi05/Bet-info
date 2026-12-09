@@ -1,4 +1,4 @@
-const { getDailyFixtures, getMatchPage } = require("./providers/promiedos");
+const BASE = "https://api.promiedos.com.ar";
 
 function buenosAiresDate() {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -11,31 +11,40 @@ function buenosAiresDate() {
 (async () => {
   const date = process.env.MATCH_DATE || buenosAiresDate();
   try {
-    const result = await getDailyFixtures({ date });
-    console.log("PROMIEDOS_LIVE_STATUS=available");
+    const response = await fetch(BASE + "/games/" + date, { signal: AbortSignal.timeout(15000) });
+    console.log("PROMIEDOS_API_HTTP=" + response.status);
+    if (!response.ok) throw new Error("Promiedos API respondió HTTP " + response.status);
+    const data = await response.json();
+    const leagues = Array.isArray(data.leagues) ? data.leagues : [];
+    const games = leagues.flatMap(league => (league.games || []).map(game => ({ league, game })));
+    console.log("PROMIEDOS_API_STATUS=available");
     console.log("PROMIEDOS_DATE=" + date);
-    console.log("PROMIEDOS_FIXTURES=" + result.data.length);
-    for (const fixture of result.data.slice(0, 10)) {
-      console.log(fixture.kickoff + " | " + fixture.competition.name + " | " + fixture.homeTeam + " vs " + fixture.awayTeam);
+    console.log("PROMIEDOS_LEAGUES=" + leagues.length);
+    console.log("PROMIEDOS_GAMES=" + games.length);
+    for (const item of games.slice(0, 10)) {
+      const teams = item.game.teams || [];
+      console.log(item.game.start_time + " | " + item.league.name + " | " + teams.map(t => t.short_name || t.name).join(" vs ") + " | id=" + item.game.id);
     }
-    const first = result.data[0];
-    if (first) {
-      try {
-        const page = await getMatchPage(first.url);
-        console.log("PROMIEDOS_MATCH_PAGE=available");
-        console.log("PROMIEDOS_MATCH_TEXT_LENGTH=" + page.text.length);
-        for (const term of ["alineación", "formación", "estadísticas", "tabla", "lesionados", "ausentes", "missing", "starting lineup", "probable", "confirmed"]) {
-          if (page.text.toLowerCase().includes(term)) console.log("MATCH_PAGE_HAS=" + term);
+    const first = games[0]?.game;
+    if (first?.id) {
+      const detailResponse = await fetch(BASE + "/gamecenter/" + first.id, { signal: AbortSignal.timeout(15000) });
+      console.log("PROMIEDOS_GAMECENTER_HTTP=" + detailResponse.status);
+      if (detailResponse.ok) {
+        const detail = await detailResponse.json();
+        const game = detail.game || {};
+        const lineupTeams = game.players?.lineups?.teams || [];
+        console.log("GAMECENTER_KEYS=" + Object.keys(detail).join(","));
+        console.log("GAME_KEYS=" + Object.keys(game).join(","));
+        console.log("GAMECENTER_HAS_LINEUPS=" + (lineupTeams.length > 0));
+        for (const team of lineupTeams) {
+          console.log("LINEUP_TEAM=" + team.name + "; starters=" + (team.starting || []).length + "; bench=" + (team.bench || []).length);
+          console.log("LINEUP_NAMES=" + (team.starting || []).slice(0, 3).map(p => p.name).join(", "));
         }
-        console.log("PROMIEDOS_MATCH_TEXT_SAMPLE=" + page.text.slice(0, 1200).replace(/\s+/g, " "));
-      } catch (error) {
-        console.log("PROMIEDOS_MATCH_PAGE=unavailable");
-        console.log("PROMIEDOS_MATCH_ERROR=" + error.message);
+        console.log("GAME_INFO=" + JSON.stringify(game.game_info || []));
       }
     }
-    if (!result.data.length) console.log("Promiedos respondió, pero el parser no encontró partidos para esa fecha.");
   } catch (error) {
-    console.log("PROMIEDOS_LIVE_STATUS=unavailable");
-    console.log("PROMIEDOS_ERROR=" + error.message);
+    console.log("PROMIEDOS_API_STATUS=unavailable");
+    console.log("PROMIEDOS_API_ERROR=" + error.message);
   }
 })();
