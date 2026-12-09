@@ -99,6 +99,22 @@ function extractLineups(text, home, away) {
     ]
   };
 }
+function extractEspnLineups(summary, home, away) {
+  const rosters = Array.isArray(summary?.rosters) ? summary.rosters : [];
+  if (rosters.length < 2) return { status: "not_published", data: [] };
+  const teams = [home, away];
+  const data = teams.map((teamName, index) => {
+    const rosterBlock = rosters[index] || {};
+    const roster = Array.isArray(rosterBlock.roster) ? rosterBlock.roster : [];
+    const starters = roster.filter(player => player?.starter === true && player?.athlete?.displayName)
+      .map(player => ({ player: { name: player.athlete.displayName }, certainty: "confirmed" }));
+    const apiTeamName = summary?.boxscore?.form?.[index]?.team?.displayName ||
+      rosterBlock?.team?.displayName || teamName;
+    return { team: { name: apiTeamName }, formation: rosterBlock.formation || null, startXI: starters, substitutes: [] };
+  });
+  if (data.some(team => team.startXI.length !== 11)) return { status: "not_published", data: [] };
+  return { status: "confirmed_from_portal", source: "ESPN", data };
+}
 function extractAbsences(text) {
   const start = text.toLowerCase().indexOf("missing players");
   if (start < 0) return [];
@@ -129,7 +145,7 @@ async function buildMatchPreview({ date, competition, homeTeam, awayTeam, url, f
   const text = page.text || plain(page.html || "");
   const portalPreview = extractPreview(text, homeTeam, awayTeam);
   const spanishAnalysis = extractSpanishAnalysis(portalPreview, homeTeam, awayTeam);
-  const lineup = extractLineups(text, homeTeam, awayTeam);
+  let lineup = extractLineups(text, homeTeam, awayTeam);
   const absences = extractAbsences(text);
   let articles = [];
   try {
@@ -147,7 +163,7 @@ async function buildMatchPreview({ date, competition, homeTeam, awayTeam, url, f
       if (espn?.status === "unavailable") espnError = espn.error || "ESPN no entregó datos comparables.";
     } catch (error) { espnError = error.message; }
   }
-  const analysis = espn?.analysis?.status === "portal_based" || espn?.analysis?.status === "limited"
+  if (lineup.status === "not_published" && espn?.status === "available") {\n    const espnLineup = extractEspnLineups(espn.summary, homeTeam, awayTeam);\n    if (espnLineup.status !== "not_published") lineup = espnLineup;\n  }\n  const analysis = espn?.analysis?.status === "portal_based" || espn?.analysis?.status === "limited"
     ? { ...espn.analysis, sourceCount: 1 + articles.length }
     : spanishAnalysis ? {
       status: "portal_based", scenario: spanishAnalysis.scenario,
@@ -159,4 +175,4 @@ async function buildMatchPreview({ date, competition, homeTeam, awayTeam, url, f
   if (espn?.status === "available") sources.push({ name: "ESPN", url: espn.url });
   return { lineup, injuries, analysis, sources: [...sources, ...extractNewsEvidence(articles)], espnError };
 }
-module.exports = { buildMatchPreview, extractPreview, extractLineups, extractAbsences, extractNewsEvidence, extractSpanishAnalysis };
+module.exports = { buildMatchPreview, extractPreview, extractLineups, extractEspnLineups, extractAbsences, extractNewsEvidence, extractSpanishAnalysis };
