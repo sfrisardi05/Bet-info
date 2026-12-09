@@ -90,8 +90,11 @@ function extractLineups(text, home, away) {
   const unique = candidates.sort((a, b) => b.length - a.length)[0] || [];
   if (unique.length < 22) return { status: "not_published", data: [] };
   const notAnnounced = /line.?ups? not announced yet|teams? not announced|line.?up pending/i.test(text);
+  const explicitlyConfirmed = /confirmed line[ -]?up|official line[ -]?up|line[ -]?up confirmed|alineaci[oó]n confirmada|once confirmado|formaci[oó]n oficial|titulares confirmados/i.test(text);
   return {
-    status: notAnnounced ? "probable_from_portal" : "confirmed_from_portal",
+    // A page containing 22 names is not proof that the XI is official.
+    // Only an explicit confirmation marker can promote it to confirmed.
+    status: explicitlyConfirmed && !notAnnounced ? "confirmed_from_portal" : "probable_from_portal",
     source: "Portal deportivo",
     data: [
       { team: { name: home }, formation: null, startXI: unique.slice(0, 11).map(name => ({ player: { name }, certainty: notAnnounced ? "probable" : "confirmed" })), substitutes: [] },
