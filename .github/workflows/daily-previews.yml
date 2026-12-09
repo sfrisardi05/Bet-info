@@ -47,6 +47,7 @@ jobs:
           python - <<'PY'
           import datetime, json, urllib.request
           from pathlib import Path
+          from zoneinfo import ZoneInfo
 
           now = datetime.datetime.now()
           today = now.strftime("%Y-%m-%d")
@@ -81,9 +82,9 @@ jobs:
                   for game in league.get("games", []) or []:
                       raw_start = str(game.get("start_time") or "")
                       try:
-                          raw_kickoff = datetime.datetime.strptime(raw_start, "%d-%m-%Y %H:%M")
-                          kickoff = raw_kickoff + datetime.timedelta(hours=4)
-                          print("DEBUG HORARIO:", (game.get("teams") or [{}])[0].get("name", "?"), "| raw_start=", raw_start, "| parseado=", raw_kickoff.isoformat(), "| publicado (+4h)=", kickoff.isoformat())
+                          raw_kickoff = datetime.datetime.strptime(raw_start, "%d-%m-%Y %H:%M").replace(tzinfo=datetime.timezone.utc)
+                          kickoff = raw_kickoff.astimezone(ZoneInfo("America/Argentina/Buenos_Aires"))
+                          print("DEBUG HORARIO:", (game.get("teams") or [{}])[0].get("name", "?"), "| raw_start UTC=", raw_start, "| publicado Argentina=", kickoff.isoformat())
                       except (ValueError, TypeError, AttributeError):
                           print("DEBUG HORARIO NO INTERPRETABLE:", repr(raw_start))
                           continue
