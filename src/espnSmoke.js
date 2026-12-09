@@ -1,12 +1,5 @@
 const { getDailyFixtures } = require("./providers/promiedos");
-const LEAGUES = [
-  ["UEFA Champions League", "uefa.champions"],
-  ["Premier League", "eng.1"],
-  ["LaLiga", "esp.1"],
-  ["Serie A", "ita.1"],
-  ["Bundesliga", "ger.1"],
-  ["Liga Profesional", "arg.1"]
-];
+const LEAGUES = [["UEFA Champions League", "uefa.champions"], ["Premier League", "eng.1"], ["LaLiga", "esp.1"], ["Serie A", "ita.1"], ["Bundesliga", "ger.1"], ["Liga Profesional", "arg.1"]];
 function dateTomorrow() {
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
   const v = Object.fromEntries(parts.map(x => [x.type, x.value]));
@@ -27,6 +20,7 @@ async function json(url) {
  try {
   const fixtures=(await getDailyFixtures({date})).data;
   console.log("ESPN_DATE="+date+" | PROMIEDOS="+fixtures.length);
+  let detailed=false;
   for(const [label,slug] of LEAGUES){
    try{
     const data=await json("https://site.api.espn.com/apis/site/v2/sports/soccer/"+slug+"/scoreboard?dates="+date.replace(/-/g,""));
@@ -40,12 +34,16 @@ async function json(url) {
       return same(h,f.homeTeam)&&same(a,f.awayTeam);
      });
      console.log("ESPN_MATCH="+(e?"found":"not_found")+" | "+f.homeTeam+" vs "+f.awayTeam+(e?" | event="+e.id:""));
-     if(e){
+     if(e && !detailed){
+      detailed=true;
       try{
        const summary=await json("https://site.api.espn.com/apis/site/v2/sports/soccer/"+slug+"/summary?event="+e.id);
        console.log("ESPN_SUMMARY_KEYS="+Object.keys(summary).join(","));
-       console.log("ESPN_LINEUP_KEYS="+Object.keys(summary.lineups||{}).join(","));
-       console.log("ESPN_HAS_LINEUPS="+Boolean(summary.lineups?.length||summary.boxscore?.players?.length));
+       for(const section of ["rosters","lastFiveGames","standings","seasonseries","boxscore"]){
+        const value=summary[section];
+        console.log("ESPN_"+section.toUpperCase()+"_TYPE="+(Array.isArray(value)?"array":typeof value)+" | keys="+(value&&typeof value==="object"?Object.keys(value).join(","):""));
+        console.log("ESPN_"+section.toUpperCase()+"_SAMPLE="+JSON.stringify(value||null).slice(0,1800));
+       }
       }catch(err){console.log("ESPN_SUMMARY_ERROR="+err.message);}
      }
     }
