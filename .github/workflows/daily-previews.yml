@@ -1,6 +1,13 @@
 name: Bet-info daily match previews
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "site/**"
+      - "package.json"
+      - ".github/workflows/daily-previews.yml"
   workflow_dispatch:
     inputs:
       match_date:
