@@ -55,3 +55,12 @@ test("turns portal form, goals and table facts into a Spanish match scenario", (
  assert.match(result.factors.join(" "), /promedió 1.4 goles a favor/);
  assert.match(result.factors.join(" "), /está 7º/);
 });
+
+test("chooses the fullest lineup section instead of a later empty widget", () => {
+ const players = Array.from({length:22},(_,i)=>"Player "+(i+1)).join("\n");
+ const text = "Starting lineup\n"+players+"\nRelated Matches\nStarting lineup\nNo players announced";
+ const result = extractLineups(text,"Team A","Team B");
+ assert.equal(result.data.length,2);
+ assert.equal(result.data[0].startXI.length,11);
+ assert.equal(result.data[1].startXI[10].player.name,"Player 22");
+});
