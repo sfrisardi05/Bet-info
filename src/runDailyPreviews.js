@@ -97,7 +97,14 @@ async function main() {
       console.log("Criterio: las notas y el análisis de IA son pistas; no equivalen a confirmación oficial.");
       publishedMatches.push({ fixtureId, competition: competition.name, home: homeTeam, away: awayTeam, date: fixture.fixture?.date || null, status: fixture.fixture?.status?.short || null, lineup: preview.lineup, injuries: preview.injuries, analysis: preview.analysis });
     } catch (error) {
-      console.log(`No se pudo completar la previa: ${error.message}`);
+      console.log(`No se pudo completar la previa; se conserva el partido y sigue el proceso: ${error.message}`);
+      publishedMatches.push({
+        fixtureId, competition: competition.name, home: homeTeam, away: awayTeam,
+        date: fixture.fixture?.date || null, status: fixture.fixture?.status?.short || null,
+        lineup: { status: "unavailable", data: [] },
+        injuries: { status: "unavailable", data: [] },
+        analysis: { status: "unavailable", note: "No se pudo completar el análisis de este partido. Se publican igualmente los datos básicos del encuentro." }
+      });
     }
   }
   fs.mkdirSync("public", { recursive: true });
