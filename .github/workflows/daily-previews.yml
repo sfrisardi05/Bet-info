@@ -81,10 +81,11 @@ jobs:
                   for game in league.get("games", []) or []:
                       raw_start = str(game.get("start_time") or "")
                       try:
-                          kickoff = datetime.datetime.strptime(raw_start, "%d-%m-%Y %H:%M")
-                          # El dato crudo llega 3 horas detrás de la hora local que muestra Promiedos.
-                          kickoff += datetime.timedelta(hours=3)
-                      except ValueError:
+                          raw_kickoff = datetime.datetime.strptime(raw_start, "%d-%m-%Y %H:%M")
+                          kickoff = raw_kickoff + datetime.timedelta(hours=3)
+                          print("DEBUG HORARIO:", home if "home" in locals() else (game.get("teams") or [{}])[0].get("name", "?"), "| raw_start=", raw_start, "| parseado=", raw_kickoff.isoformat(), "| publicado=", kickoff.isoformat())
+                      except (ValueError, TypeError, AttributeError):
+                          print("DEBUG HORARIO NO INTERPRETABLE:", repr(raw_start))
                           continue
                       if kickoff.strftime("%Y-%m-%d") != today:
                           continue
