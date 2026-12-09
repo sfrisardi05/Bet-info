@@ -15,7 +15,7 @@ const BASE = "https://site.api.espn.com/apis/site/v2/sports/soccer/";
 
 function normalize(value) {
   return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase().replace(/\\bmunchen\\b/g, "munich").replace(/[^a-z0-9]+/g, " ").trim();
+    .toLowerCase().replace(/\bmunchen\b/g, "munich").replace(/[^a-z0-9]+/g, " ").trim();
 }
 function sameTeam(a, b) {
   const x = normalize(a), y = normalize(b);
