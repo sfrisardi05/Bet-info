@@ -244,3 +244,5 @@ Real Madrid (4-2-3-1): Thibaut Courtois, Federico Valverde, Antonio Rudiger, Dea
  assert.equal(result.data[1].startXI[10].player.name, "Yan Diomande");
  assert.ok(result.data.every(team => team.startXI.every(player => player.certainty === "probable")));
 });
+
+// Regression: compact portal lineups use `Team (formation): player, player...`.
