@@ -11,8 +11,8 @@ test("searches several evidence categories without restricting results to named 
   assert.match(queries[0].query, /site:espn.com/);
   assert.match(queries[0].query, /site:sofascore.com/);
   assert.match(queries[1].query, /formación probable|alineación probable|starting XI/i);
-  assert.match(queries[2].query, /site:espn.com/);
-  assert.match(queries[2].query, /site:tycsports.com/);
+  assert.match(queries[3].query, /site:espn.com/);
+  assert.match(queries[3].query, /site:tycsports.com/);
 });
 
 test("parses RSS publisher, URL, date and search engine", () => {
