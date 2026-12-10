@@ -232,7 +232,8 @@ function articleTextFromHtml(html) {
       else if (child && typeof child === "object") collect(child);
     }
   };
-  for (const match of String(html || "").matchAll(/<script[^>]*type=["\']application\\/ld\\+json["\'][^>]*>([\\s\\S]*?)<\\/script>/gi)) {
+  const jsonLdScripts = String(html || "").split(/<script[^>]*type=["\']application.ld\\+json["\'][^>]*>/gi).slice(1).map(chunk => chunk.split("</script>")[0]);
+  for (const script of jsonLdScripts) {
     try { collect(JSON.parse(match[1].trim())); } catch { /* Ignore malformed structured metadata. */ }
   }
   // Keep the publisher's structured article text first: many portals render
