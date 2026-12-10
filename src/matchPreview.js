@@ -191,54 +191,30 @@ function extractAbsences(text) {
   return items;
 }
 function extractRawCommaLineups(text, home, away) {
-  // Preserve the portal's own player order and names. Accept common Spanish
-  // article formats: "Así formaría Equipo: ...", "Equipo: ..." and labelled XI.
-  const source = String(text || "");
-  const cleanList = value => value
-    .replace(/\\s*(?:;\\s*)?(?:D\\.?T\\.?|Entrenador|Director técnico)\\s*:.*/i, "")
-    .replace(/[.。]$/, "").trim()
-    .replace(/\\s*;\\s*/g, ", ");
+  // Copy the portal's own comma-separated player list and preserve its order.
+  const lines = String(text || "").split(/\\r?\\n/).map(line => line.trim()).filter(Boolean);
   const find = team => {
-    const escaped = team.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\function extractRawCommaLineups(text, home, away) {
-  // Copy the portal's comma-separated text; never split or rename players.
-  const source = String(text || "");
-  const find = team => {
-    const labels = ["Starting XI:", "Starting lineup:", "Starting line-up:", "Alineación probable:", "Alineación:", "Formación probable:", "Formación:", "Titulares:"];
-    const lower = source.toLowerCase();
-    for (const label of labels) {
-      const marker = (team + " " + label).toLowerCase();
-      const at = lower.indexOf(marker);
+    const key = team.toLowerCase();
+    for (const line of lines) {
+      const lower = line.toLowerCase();
+      const at = lower.indexOf(key);
       if (at < 0) continue;
-      const from = at + marker.length;
-      const rest = source.slice(from);
-      const value = rest.split(String.fromCharCode(10))[0].trim().replace(/[.。]$/, "");
-      if (value.length > 10) return value;
+      const prefix = line.slice(0, at).trim();
+      if (prefix && !/así formaría|posible alineación|probable alineación|alineación probable/i.test(prefix)) continue;
+      let rest = line.slice(at + team.length).trim();
+      rest = rest.replace(/^(?:starting xi|starting lineup|starting line-up|alineación probable|alineación|formación probable|formación|titulares)\\s*:\\s*/i, "");
+      if (!rest.startsWith(":")) continue;
+      rest = rest.slice(1).trim();
+      rest = rest.replace(/\\s*(?:;\\s*)?(?:D\\.?T\\.?|Entrenador|Director técnico)\\s*:.*/i, "");
+      rest = rest.replace(/[.。]$/, "").trim().replace(/\\s*;\\s*/g, ", ");
+      if (rest.length > 10) return rest;
     }
     return "";
   };
   const homeXI = find(home), awayXI = find(away);
   if (!homeXI && !awayXI) return null;
   return {
-    status: /confirmed|official|confirmad[oa]|oficial/i.test(source) ? "confirmed_from_portal" : "probable_from_portal",
-    source: "Portal deportivo",
-    raw: { home: homeXI, away: awayXI }
-  };
-}");
-    const patterns = [
-      new RegExp("(?:Así formaría|Así sería la alineación de|Posible alineación de)\\\\s+" + escaped + "\\\\s*:\\\\s*([^\\\\n\\\\r]+)", "i"),
-      new RegExp("(?:^|\\\\n)\\\\s*" + escaped + "\\\\s*:\\\\s*([^\\\\n\\\\r]+)", "im"),
-      new RegExp("(?:^|\\\\n)\\\\s*" + escaped + "\\\\s+(?:Starting XI|Starting lineup|Starting line-up|Alineación probable|Alineación|Formación probable|Formación|Titulares)\\\\s*:\\\\s*([^\\\\n\\\\r]+)", "im")
-    ];
-    for (const pattern of patterns) {
-      const match = source.match(pattern);
-      if (match && cleanList(match[1]).length > 10) return cleanList(match[1]);
-    }
-    return "";
-  };
-  const homeXI = find(home), awayXI = find(away);
-  if (!homeXI && !awayXI) return null;
-  return {
-    status: /confirmed|official|confirmad[oa]|oficial/i.test(source) ? "confirmed_from_portal" : "probable_from_portal",
+    status: /confirmed|official|confirmad[oa]|oficial/i.test(String(text || "")) ? "confirmed_from_portal" : "probable_from_portal",
     source: "Portal deportivo",
     raw: { home: homeXI, away: awayXI }
   };
