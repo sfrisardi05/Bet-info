@@ -82,8 +82,8 @@ jobs:
                       raw_start = str(game.get("start_time") or "")
                       try:
                           raw_kickoff = datetime.datetime.strptime(raw_start, "%d-%m-%Y %H:%M")
-                          kickoff = raw_kickoff + datetime.timedelta(hours=3)
-                          print("DEBUG HORARIO:", (game.get("teams") or [{}])[0].get("name", "?"), "| raw_start=", raw_start, "| publicado (+3h)=", kickoff.isoformat())
+                          kickoff = raw_kickoff + datetime.timedelta(hours=5)
+                          print("DEBUG HORARIO:", (game.get("teams") or [{}])[0].get("name", "?"), "| raw_start=", raw_start, "| publicado (+5h)=", kickoff.isoformat())
                       except (ValueError, TypeError, AttributeError):
                           print("DEBUG HORARIO NO INTERPRETABLE:", repr(raw_start))
                           continue
