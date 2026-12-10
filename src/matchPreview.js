@@ -191,26 +191,38 @@ function extractAbsences(text) {
   return items;
 }
 function extractRawCommaLineups(text, home, away) {
-  // Portal articles may flatten every paragraph into one line. Find each
-  // team's labelled list in the full text, then copy its player order.
-  const source = String(text || "").replace(/\s+/g, " ").trim();
-  const escape = value => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  // Copia la lista publicada por el portal. Algunos medios usan el nombre
+  // corto del club (Nacional, Santa Fe, Medellín) en vez del nombre completo.
+  const source = String(text || "").replace(/\\s+/g, " ").trim();
+  const escape = value => value.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\$&");
+  const aliases = team => {
+    const values = [team];
+    const short = team
+      .replace(/^Atlético\\s+/i, "")
+      .replace(/^Independiente\\s+/i, "")
+      .replace(/^Club(?:\\s+Atlético)?\\s+/i, "")
+      .replace(/\\s+(?:FC|F\\.C\\.)$/i, "").trim();
+    if (short && short.toLowerCase() !== team.toLowerCase()) values.push(short);
+    return values;
+  };
   const find = (team, otherTeam) => {
-    const label = new RegExp(escape(team) + "\\s*(?:(?:starting\\s+xi|starting\\s+line[ -]?up|alineaci[oó]n(?:\\s+probable)?|formaci[oó]n(?:\\s+probable)?|titulares)\\s*)?:\\s*", "ig");
+    const teamLabels = aliases(team).map(escape).join("|");
+    const otherLabels = aliases(otherTeam).map(escape).join("|");
+    const label = new RegExp("(?:^|[.!?]\\s|\\b)(" + teamLabels + ")\\s*(?:(?:starting\\s+xi|starting\\s+line[ -]?up|alineaci[oó]n(?:\\s+probable)?|formaci[oó]n(?:\\s+probable)?|titulares)\\s*)?:\\s*", "ig");
     let match;
     while ((match = label.exec(source))) {
       const from = match.index + match[0].length;
-      const other = new RegExp(escape(otherTeam) + "\\s*(?:(?:starting\\s+xi|starting\\s+line[ -]?up|alineaci[oó]n(?:\\s+probable)?|formaci[oó]n(?:\\s+probable)?|titulares)\\s*)?:", "ig");
+      const other = new RegExp("(?:^|[.!?]\\s|\\b)(?:" + otherLabels + ")\\s*(?:(?:starting\\s+xi|starting\\s+line[ -]?up|alineaci[oó]n(?:\\s+probable)?|formaci[oó]n(?:\\s+probable)?|titulares)\\s*)?:", "ig");
       other.lastIndex = from;
       const nextTeam = other.exec(source);
-      const coach = source.slice(from).search(/\s+(?:D\.?T\.?|Entrenador|Director técnico)\s*:/i);
+      const coach = source.slice(from).search(/\\s+(?:D\\.?T\\.?|Entrenador|Director técnico)\\s*:/i);
       let to = nextTeam ? nextTeam.index : source.length;
       if (coach >= 0) to = Math.min(to, from + coach);
       let list = source.slice(from, to).trim();
-      list = list.replace(/\s+(?:así formaría|posible alineación|probable alineación|alineación probable)\s*$/i, "");
-      list = list.replace(/[.。]\s*$/, "").replace(/\s*;\s*/g, ", ").trim();
+      list = list.replace(/\\s+(?:así formaría|posible alineación|probable alineación|alineación probable)\\s*$/i, "");
+      list = list.replace(/[.。]\\s*$/, "").replace(/\\s*;\\s*/g, ", ").trim();
       const names = list.split(",").map(name => name.trim()).filter(Boolean);
-      if (names.length >= 5 && list.length > 20) return list;
+      if (names.length >= 7 && list.length > 30) return list;
     }
     return "";
   };
