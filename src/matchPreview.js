@@ -224,11 +224,13 @@ function extractRawCommaLineups(text, home, away) {
 }
 function articleTextFromHtml(html) {
   const structured = [];
+  const articleBodies = [];
   const collect = value => {
     if (!value || typeof value !== "object") return;
     if (Array.isArray(value)) { value.forEach(collect); return; }
     for (const [key, child] of Object.entries(value)) {
-      if (/^(articleBody|description|headline)$/i.test(key) && typeof child === "string") structured.push(child);
+      if (typeof child === "string" && /^articleBody$/i.test(key)) articleBodies.push(child);
+      else if (typeof child === "string" && /^(description|headline)$/i.test(key)) structured.push(child);
       else if (child && typeof child === "object") collect(child);
     }
   };
@@ -236,8 +238,8 @@ function articleTextFromHtml(html) {
   for (const script of jsonLdScripts) {
     try { collect(JSON.parse(script.trim())); } catch { /* Ignore malformed structured metadata. */ }
   }
-  // Keep the publisher's structured article text first: many portals render
-  // the player list in JSON-LD while hiding it from the visible HTML body.
+  // Prefer articleBody alone: appending the page chrome can contaminate the last XI.
+  if (articleBodies.length) return articleBodies.join("\n");
   return [...structured, plain(html)].filter(Boolean).join("\n");
 }
 async function extractArticleLineups(articles, home, away, fetchImpl = fetch) {
