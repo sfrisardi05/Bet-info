@@ -302,3 +302,13 @@ test("keeps comma-separated portal XIs as raw text without splitting player name
  assert.equal(result.raw.home, "Player One, Player Two, Player Three, Player Four, Player Five, Player Six, Player Seven, Player Eight, Player Nine, Player Ten, Player Eleven");
  assert.equal(result.raw.away, "Keeper One, Defender Two, Defender Three, Midfielder Four, Forward Five");
 });
+
+test("extracts comma-separated XIs when the portal page text is flattened", () => {
+ const text = "Así formaría Atlético Nacional: Franco Armani, Neider Parra, William Tesillo, Andrés Reyes, Andrés Román, Samuel Velásquez, Elías Cabrera, James Rodríguez, Andrés Sarmiento, Marlos Moreno, Alfredo Morelos. Así formaría Once Caldas: Joan Parra, Juan Cuesta, Juan F. Castaño, Daniel Londoño, Juan Pablo Patiño, Juan Pablo Nieto, Andrés Colorado, Jader Quiñones, Jefry Zapata, Felipe Gómez y Michael Barrios.";
+ const result = extractRawCommaLineups(text, "Atlético Nacional", "Once Caldas");
+ assert.ok(result.raw.home.includes("Franco Armani"));
+ assert.ok(result.raw.home.includes("Alfredo Morelos"));
+ assert.ok(result.raw.away.includes("Joan Parra"));
+ assert.ok(result.raw.away.includes("Michael Barrios"));
+ assert.equal(result.raw.home.split(",").length, 11);
+});
