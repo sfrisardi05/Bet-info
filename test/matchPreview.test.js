@@ -187,7 +187,7 @@ test("copies Spanish portal comma-separated probable XIs without renaming player
 });
 
 test("copies probable lineup from a plain team colon article format", () => {
- const text = "Independiente Santa Fe: Asprilla; Helibelton Palacios; Moreno; Olivera; Luis Palacios; Fernández; Jhojan Torres; Daniel Torres; Rodríguez; Fagúndez; Bustos. D.T.: Pablo Repetto.\\nIndependiente Medellín: Chaux; Jhan Mena; Simarra; Varela; Esneyder Mena; Martínez; Perlaza; Quintero; Córdoba; Medina; Martegani. D.T.: Luis Perea.";
+ const text = "Independiente Santa Fe: Asprilla; Helibelton Palacios; Moreno; Olivera; Luis Palacios; Fernández; Jhojan Torres; Daniel Torres; Rodríguez; Fagúndez; Bustos. D.T.: Pablo Repetto.\nIndependiente Medellín: Chaux; Jhan Mena; Simarra; Varela; Esneyder Mena; Martínez; Perlaza; Quintero; Córdoba; Medina; Martegani. D.T.: Luis Perea.";
  const result = extractRawCommaLineups(text, "Independiente Santa Fe", "Independiente Medellín");
  assert.ok(result.raw.home.includes("Asprilla"));
  assert.ok(result.raw.away.includes("Martegani"));
