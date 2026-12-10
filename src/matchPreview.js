@@ -193,15 +193,15 @@ function extractAbsences(text) {
 function extractRawCommaLineups(text, home, away) {
   // Copia la lista publicada por el portal. Algunos medios usan el nombre
   // corto del club (Nacional, Santa Fe, Medellín) en vez del nombre completo.
-  const source = String(text || "").replace(/\\s+/g, " ").trim();
-  const escape = value => value.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\$&");
+  const source = String(text || "").replace(/\s+/g, " ").trim();
+  const escape = value => value.replace(/[.*+?^$()|[\]\\]/g, "\\$&");
   const aliases = team => {
     const values = [team];
     const short = team
-      .replace(/^Atlético\\s+/i, "")
-      .replace(/^Independiente\\s+/i, "")
-      .replace(/^Club(?:\\s+Atlético)?\\s+/i, "")
-      .replace(/\\s+(?:FC|F\\.C\\.)$/i, "").trim();
+      .replace(/^Atlético\s+/i, "")
+      .replace(/^Independiente\s+/i, "")
+      .replace(/^Club(?:\s+Atlético)?\s+/i, "")
+      .replace(/\s+(?:FC|F\.C\.)$/i, "").trim();
     if (short && short.toLowerCase() !== team.toLowerCase()) values.push(short);
     return values;
   };
@@ -215,12 +215,12 @@ function extractRawCommaLineups(text, home, away) {
       const other = new RegExp("(?:^|[.!?]\\s|\\b)(?:" + otherLabels + ")\\s*(?:(?:starting\\s+xi|starting\\s+line[ -]?up|alineaci[oó]n(?:\\s+probable)?|formaci[oó]n(?:\\s+probable)?|titulares)\\s*)?:", "ig");
       other.lastIndex = from;
       const nextTeam = other.exec(source);
-      const coach = source.slice(from).search(/\\s+(?:D\\.?T\\.?|Entrenador|Director técnico)\\s*:/i);
+      const coach = source.slice(from).search(/\s+(?:D\.?T\.?|Entrenador|Director técnico)\s*:/i);
       let to = nextTeam ? nextTeam.index : source.length;
       if (coach >= 0) to = Math.min(to, from + coach);
       let list = source.slice(from, to).trim();
-      list = list.replace(/\\s+(?:así formaría|posible alineación|probable alineación|alineación probable)\\s*$/i, "");
-      list = list.replace(/[.。]\\s*$/, "").replace(/\\s*;\\s*/g, ", ").trim();
+      list = list.replace(/\s+(?:así formaría|posible alineación|probable alineación|alineación probable)\s*$/i, "");
+      list = list.replace(/[.。]\s*$/, "").replace(/\s*;\s*/g, ", ").trim();
       const names = list.split(",").map(name => name.trim()).filter(Boolean);
       if (names.length >= 7 && list.length > 30) return list;
     }
