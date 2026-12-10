@@ -232,13 +232,13 @@ function articleTextFromHtml(html) {
       else if (child && typeof child === "object") collect(child);
     }
   };
-  const jsonLdScripts = String(html || "").split(/<script[^>]*type=["\']application.ld\\+json["\'][^>]*>/gi).slice(1).map(chunk => chunk.split("</script>")[0]);
+  const jsonLdScripts = String(html || "").split(/<script[^>]*type=["']application.ld\+json["'][^>]*>/gi).slice(1).map(chunk => chunk.split("</script>")[0]);
   for (const script of jsonLdScripts) {
-    try { collect(JSON.parse(match[1].trim())); } catch { /* Ignore malformed structured metadata. */ }
+    try { collect(JSON.parse(script.trim())); } catch { /* Ignore malformed structured metadata. */ }
   }
   // Keep the publisher's structured article text first: many portals render
   // the player list in JSON-LD while hiding it from the visible HTML body.
-  return [...structured, plain(html)].filter(Boolean).join("\\n");
+  return [...structured, plain(html)].filter(Boolean).join("\n");
 }
 async function extractArticleLineups(articles, home, away, fetchImpl = fetch) {
   const normalizeTeam = value => String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
