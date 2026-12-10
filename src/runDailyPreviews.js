@@ -66,6 +66,8 @@ async function main() {
         sources: preview.sources
       });
       console.log(`Alineación: ${preview.lineup.status}; bajas: ${preview.injuries.status}; análisis: ${preview.analysis.status}`);
+      if (preview.lineup.sourceUrl) console.log(`Formación tomada de: ${preview.lineup.source || "Portal"} | ${preview.lineup.sourceUrl}`);
+      if (preview.lineup.raw) console.log(`Texto local: ${preview.lineup.raw.home}` + `\\nTexto visitante: ${preview.lineup.raw.away}`);
       for (const source of preview.sources.slice(1)) console.log(`Portal consultado: ${source.name} | ${source.title || ""} | ${source.url || ""}`);
       if (preview.espnError) console.log("Aviso interno de ESPN: " + preview.espnError);
     } catch (error) {
