@@ -57,6 +57,7 @@ function buildQueries(competition, homeTeam, awayTeam) {
   return [
     { category: "lineups", query: pair + ' (vs OR versus OR "match center" OR "centro de partido") (site:promiedos.com.ar/game OR site:espn.com OR site:365scores.com OR site:sofascore.com OR site:besoccer.com OR site:goal.com OR site:tycsports.com OR site:ole.com.ar OR site:futbolred.com OR site:as.com)' },
     { category: "lineups", query: pair + ' ("formación probable" OR "alineación probable" OR "posible once" OR titulares OR "probable lineup" OR "predicted lineups" OR "starting XI")' },
+    { category: "lineups", query: pair + ' ("así formaría" OR "así formarían" OR "alineaciones confirmadas" OR "posible formación" OR "once probable")' },
     { category: "lineups", query: pair + ' (site:espn.com OR site:365scores.com OR site:sofascore.com OR site:besoccer.com OR site:goal.com OR site:tycsports.com OR site:ole.com.ar OR site:futbolred.com OR site:as.com)' },
     { category: "lineups", query: pair + ' ("match center" OR "centro de partido" OR "lineups" OR "alineaciones") (site:flashscore.com OR site:sofascore.com OR site:365scores.com OR site:fotmob.com OR site:livescore.com OR site:onefootball.com OR site:aiscore.com OR site:espn.com)' },
     { category: "lineups", query: pair + ' (site:promiedos.com.ar/game OR site:tycsports.com OR site:ole.com.ar OR site:besoccer.com OR site:goal.com OR site:transfermarkt.com)' },
