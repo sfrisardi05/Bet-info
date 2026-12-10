@@ -191,30 +191,32 @@ function extractAbsences(text) {
   return items;
 }
 function extractRawCommaLineups(text, home, away) {
-  // Copy the portal's own comma-separated player list and preserve its order.
-  const lines = String(text || "").split(/\r?\n/).map(line => line.trim()).filter(Boolean);
-  const find = team => {
-    const key = team.toLowerCase();
-    for (const line of lines) {
-      const lower = line.toLowerCase();
-      const at = lower.indexOf(key);
-      if (at < 0) continue;
-      const prefix = line.slice(0, at).trim();
-      if (prefix && !/así formaría|posible alineación|probable alineación|alineación probable/i.test(prefix)) continue;
-      let rest = line.slice(at + team.length).trim();
-      rest = rest.replace(/^(?:starting xi|starting lineup|starting line-up|alineación probable|alineación|formación probable|formación|titulares)\s*/i, "");
-      if (!rest.startsWith(":")) continue;
-      rest = rest.slice(1).trim();
-      rest = rest.replace(/\s*(?:;\s*)?(?:D\.?T\.?|Entrenador|Director técnico)\s*:.*/i, "");
-      rest = rest.replace(/[.。]$/, "").trim().replace(/\s*;\s*/g, ", ");
-      if (rest.length > 10) return rest;
+  // Portal articles may flatten every paragraph into one line. Find each
+  // team's labelled list in the full text, then copy its player order.
+  const source = String(text || "").replace(/\s+/g, " ").trim();
+  const escape = value => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const find = (team, otherTeam) => {
+    const label = new RegExp(escape(team) + "\\s*(?:(?:starting\\s+xi|starting\\s+line[ -]?up|alineaci[oó]n(?:\\s+probable)?|formaci[oó]n(?:\\s+probable)?|titulares)\\s*)?:\\s*", "ig");
+    let match;
+    while ((match = label.exec(source))) {
+      const from = match.index + match[0].length;
+      const other = new RegExp(escape(otherTeam) + "\\s*(?:(?:starting\\s+xi|starting\\s+line[ -]?up|alineaci[oó]n(?:\\s+probable)?|formaci[oó]n(?:\\s+probable)?|titulares)\\s*)?:", "ig");
+      other.lastIndex = from;
+      const nextTeam = other.exec(source);
+      const coach = source.slice(from).search(/\\s+(?:D\\.?T\\.?|Entrenador|Director técnico)\\s*:/i);
+      let to = nextTeam ? nextTeam.index : source.length;
+      if (coach >= 0) to = Math.min(to, from + coach);
+      let list = source.slice(from, to).trim();
+      list = list.replace(/[.。]\\s*$/, "").replace(/\\s*;\\s*/g, ", ").trim();
+      const names = list.split(",").map(name => name.trim()).filter(Boolean);
+      if (names.length >= 5 && list.length > 20) return list;
     }
     return "";
   };
-  const homeXI = find(home), awayXI = find(away);
+  const homeXI = find(home, away), awayXI = find(away, home);
   if (!homeXI && !awayXI) return null;
   return {
-    status: /confirmed|official|confirmad[oa]|oficial/i.test(String(text || "")) ? "confirmed_from_portal" : "probable_from_portal",
+    status: /confirmed|official|confirmad[oa]|oficial/i.test(source) ? "confirmed_from_portal" : "probable_from_portal",
     source: "Portal deportivo",
     raw: { home: homeXI, away: awayXI }
   };
