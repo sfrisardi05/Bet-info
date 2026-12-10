@@ -222,7 +222,7 @@ function extractRawCommaLineups(text, home, away) {
       list = list.replace(/\s+(?:así formaría|posible alineación|probable alineación|alineación probable)\s*$/i, "");
       list = list.replace(/[.。]\s*$/, "").replace(/\s*;\s*/g, ", ").trim();
       const names = list.split(",").map(name => name.trim()).filter(Boolean);
-      if (names.length >= 7 && list.length > 30) return list;
+      if (names.length >= 5 && list.length > 30) return list;
     }
     return "";
   };
