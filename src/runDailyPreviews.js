@@ -13,14 +13,15 @@ function buenosAiresDate() {
 function isPendingToday(match, date, now) {
   if (String(match.date || "").slice(0, 10) !== date) return false;
   const state = String(match.status || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase();
-  const alreadyStarted = /(finaliz|en juego|entretiempo|primer tiempo|segundo tiempo|tiempo extra|penales|suspendid|cancelad|abandonad|jugando|\\b[12]t\\b|\\bet\\b)/.test(state);
-  const scheduled = /(^|\\b)(prog\\.?|programad[oa]|por comenzar|no iniciado)(\\b|$)/.test(state);
+  const liveOrUnavailable = /(en juego|entretiempo|primer tiempo|segundo tiempo|tiempo extra|penales|suspendid|cancelad|abandonad|jugando)/.test(state);
   const when = kickoffDate({
     date: match.date,
     kickoff: match.time
   });
-  return Boolean(match.url && match.home && match.away && !alreadyStarted && when &&
-    (scheduled || when.getTime() > now.getTime()));
+  // El horario futuro manda: Promiedos a veces conserva "Finalizado" en el
+  // estado aunque el kickoff convertido todavía esté por delante de ahora.
+  return Boolean(match.url && match.home && match.away && !liveOrUnavailable && when &&
+    when.getTime() > now.getTime());
 }
 
 async function main() {
