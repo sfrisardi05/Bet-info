@@ -207,6 +207,7 @@ function extractRawCommaLineups(text, home, away) {
       let to = nextTeam ? nextTeam.index : source.length;
       if (coach >= 0) to = Math.min(to, from + coach);
       let list = source.slice(from, to).trim();
+      list = list.replace(/\s+(?:así formaría|posible alineación|probable alineación|alineación probable)\s*$/i, "");
       list = list.replace(/[.。]\s*$/, "").replace(/\s*;\s*/g, ", ").trim();
       const names = list.split(",").map(name => name.trim()).filter(Boolean);
       if (names.length >= 5 && list.length > 20) return list;
