@@ -98,7 +98,7 @@ function extractLineups(text, home, away) {
   // Handle common portal formats such as 'Arsenal Starting XI: Raya, Timber, ...'.
   const inlineHome = extractInlineTeamXI(text, home);
   const inlineAway = extractInlineTeamXI(text, away);
-  if (inlineHome?.length || inlineAway?.length) {
+  if (inlineHome?.length >= 7 && inlineAway?.length >= 7) {
     const confirmed = /confirmed (?:team news|line[ -]?ups?)|alineaci[oó]n(?:es)? confirmada|once confirmado|formaci[oó]n oficial/i.test(text);
     const probable = /probable|predicted|possible|posible/i.test(text);
     const certainty = confirmed ? 'confirmed' : probable ? 'probable' : 'unconfirmed';
@@ -133,7 +133,7 @@ function extractLineups(text, home, away) {
     const secondStart = secondAt + (homeFirst ? away.length : home.length);
     const secondNames = extractNames(section.slice(secondStart)).slice(0, 11);
     // At least one identified player per team is enough to show a partial lineup.
-    if (!firstNames.length && !secondNames.length) continue;
+    if (firstNames.length < 7 || secondNames.length < 7) continue;
     const previousHeading = headings[index - 1];
     const previousLabel = previousHeading &&
       headings[index].index - (previousHeading.index + previousHeading[0].length) < 80 &&
