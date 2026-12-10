@@ -203,11 +203,11 @@ function extractRawCommaLineups(text, home, away) {
       const other = new RegExp(escape(otherTeam) + "\\s*(?:(?:starting\\s+xi|starting\\s+line[ -]?up|alineaci[oó]n(?:\\s+probable)?|formaci[oó]n(?:\\s+probable)?|titulares)\\s*)?:", "ig");
       other.lastIndex = from;
       const nextTeam = other.exec(source);
-      const coach = source.slice(from).search(/\\s+(?:D\\.?T\\.?|Entrenador|Director técnico)\\s*:/i);
+      const coach = source.slice(from).search(/\s+(?:D\.?T\.?|Entrenador|Director técnico)\s*:/i);
       let to = nextTeam ? nextTeam.index : source.length;
       if (coach >= 0) to = Math.min(to, from + coach);
       let list = source.slice(from, to).trim();
-      list = list.replace(/[.。]\\s*$/, "").replace(/\\s*;\\s*/g, ", ").trim();
+      list = list.replace(/[.。]\s*$/, "").replace(/\s*;\s*/g, ", ").trim();
       const names = list.split(",").map(name => name.trim()).filter(Boolean);
       if (names.length >= 5 && list.length > 20) return list;
     }
