@@ -66,6 +66,7 @@ async function main() {
         sources: preview.sources
       });
       console.log(`Alineación: ${preview.lineup.status}; bajas: ${preview.injuries.status}; análisis: ${preview.analysis.status}`);
+      for (const source of preview.sources.slice(1)) console.log(`Portal consultado: ${source.name} | ${source.title || ""} | ${source.url || ""}`);
       if (preview.espnError) console.log("Aviso interno de ESPN: " + preview.espnError);
     } catch (error) {
       console.log("No se pudo completar la previa: " + error.message);
