@@ -192,7 +192,7 @@ function extractAbsences(text) {
 }
 function extractRawCommaLineups(text, home, away) {
   // Copy the portal's own comma-separated player list and preserve its order.
-  const lines = String(text || "").split(/\\r?\\n/).map(line => line.trim()).filter(Boolean);
+  const lines = String(text || "").split(/\r?\n/).map(line => line.trim()).filter(Boolean);
   const find = team => {
     const key = team.toLowerCase();
     for (const line of lines) {
@@ -202,11 +202,11 @@ function extractRawCommaLineups(text, home, away) {
       const prefix = line.slice(0, at).trim();
       if (prefix && !/así formaría|posible alineación|probable alineación|alineación probable/i.test(prefix)) continue;
       let rest = line.slice(at + team.length).trim();
-      rest = rest.replace(/^(?:starting xi|starting lineup|starting line-up|alineación probable|alineación|formación probable|formación|titulares)\\s*:\\s*/i, "");
+      rest = rest.replace(/^(?:starting xi|starting lineup|starting line-up|alineación probable|alineación|formación probable|formación|titulares)\s*:\s*/i, "");
       if (!rest.startsWith(":")) continue;
       rest = rest.slice(1).trim();
-      rest = rest.replace(/\\s*(?:;\\s*)?(?:D\\.?T\\.?|Entrenador|Director técnico)\\s*:.*/i, "");
-      rest = rest.replace(/[.。]$/, "").trim().replace(/\\s*;\\s*/g, ", ");
+      rest = rest.replace(/\s*(?:;\s*)?(?:D\.?T\.?|Entrenador|Director técnico)\s*:.*/i, "");
+      rest = rest.replace(/[.。]$/, "").trim().replace(/\s*;\s*/g, ", ");
       if (rest.length > 10) return rest;
     }
     return "";
