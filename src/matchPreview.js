@@ -222,6 +222,23 @@ function extractRawCommaLineups(text, home, away) {
     raw: { home: homeXI, away: awayXI }
   };
 }
+function articleTextFromHtml(html) {
+  const structured = [];
+  const collect = value => {
+    if (!value || typeof value !== "object") return;
+    if (Array.isArray(value)) { value.forEach(collect); return; }
+    for (const [key, child] of Object.entries(value)) {
+      if (/^(articleBody|description|headline)$/i.test(key) && typeof child === "string") structured.push(child);
+      else if (child && typeof child === "object") collect(child);
+    }
+  };
+  for (const match of String(html || "").matchAll(/<script[^>]*type=["']application\\/ld\\+json["'][^>]*>([\\s\\S]*?)<\\/script>/gi)) {
+    try { collect(JSON.parse(match[1].trim())); } catch { /* Ignore malformed structured metadata. */ }
+  }
+  // Keep the publisher's structured article text first: many portals render
+  // the player list in JSON-LD while hiding it from the visible HTML body.
+  return [...structured, plain(html)].filter(Boolean).join("\\n");
+}
 async function extractArticleLineups(articles, home, away, fetchImpl = fetch) {
   const normalizeTeam = value => String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   const homeKey = normalizeTeam(home), awayKey = normalizeTeam(away);
@@ -239,7 +256,7 @@ async function extractArticleLineups(articles, home, away, fetchImpl = fetch) {
       const response = await fetchImpl(parsed, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; BetInfo/1.0)', 'Accept': 'text/html,application/xhtml+xml' }, signal: AbortSignal.timeout(8000) });
       if (response.ok) {
         const html = (await response.text()).slice(0, 1500000);
-        const pageText = plain(html);
+        const pageText = articleTextFromHtml(html);
         if (pageText.length > articleText.length) articleText = pageText;
       }
     } catch { /* Search-result summary can still contain a usable partial XI. */ }
