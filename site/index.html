@@ -33,7 +33,7 @@ const $=id=>document.getElementById(id), root=$("results"), status=$("status");
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const PROM="https://www.promiedos.com.ar";
 let lineupPreviews=[];
-const fmtDate=d=>new Intl.DateTimeFormat("es-AR",{timeZone:"America/Argentina/Buenos_Aires",dateStyle:"short",timeStyle:"short"}).format(d);
+const fmtDate=d=>new Intl.DateTimeFormat("es-AR",{timeZone:"America/Argentina/Buenos_Aires",dateStyle:"short",timeStyle:"short",hourCycle:"h23"}).format(d);
 function dateAR(){const p=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Argentina/Buenos_Aires",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const x=Object.fromEntries(p.map(a=>[a.type,a.value]));return x.year+"-"+x.month+"-"+x.day}
 function plain(s){return String(s).replace(/<(script|style|noscript)[^>]*>[\s\S]*?<\/\1>/gi," ").replace(/<[^>]+>/g," ").replace(/&amp;/g,"&").replace(/&#39;|&#x27;/g,"'").replace(/&nbsp;/g," ").replace(/\s+/g," ").trim()}
 function fixturesFrom(html,date){
