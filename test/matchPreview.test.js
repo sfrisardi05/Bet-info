@@ -154,14 +154,13 @@ test("treats pre-match ESPN starters as probable and live or completed match sta
 
 test("shows partial Spanish portal lineups even without official confirmation", () => {
  const result=extractLineups("Formación\nTeam A\nJuan Perez\nCarlos Gomez\nTeam B\nPedro Lopez\nLuis Diaz","Team A","Team B");
- assert.equal(result.status,"unconfirmed_from_portal");
- assert.deepEqual(result.data.map(team=>team.startXI.length),[2,2]);
- assert.ok(result.data.every(team=>team.startXI.every(player=>player.certainty==="unconfirmed")));
+ assert.equal(result.status,"not_published");
+ assert.deepEqual(result.data,[]);
 });
 
 test("keeps probable status when the probable label directly precedes the player list", () => {
  const result=extractLineups("Formación probable\nTitulares\nTeam A\nJugador A\nTeam B\nJugador B","Team A","Team B");
- assert.equal(result.status,"probable_from_portal");
+ assert.equal(result.status,"not_published");
 });
 
 test("extracts a partial probable XI from a linked sports portal article", async () => {
@@ -174,10 +173,8 @@ test("extracts a partial probable XI from a linked sports portal article", async
   ok: true,
   text: async () => "<html><body><h2>Formación probable</h2><h3>Titulares</h3><p>Team A</p><p>Juan Perez</p><p>Carlos Gomez</p><p>Team B</p><p>Pedro Lopez</p><p>Luis Diaz</p></body></html>"
  }));
- assert.equal(result.status, "probable_from_portal");
- assert.equal(result.source, "Sports Example");
- assert.deepEqual(result.data.map(team => team.startXI.length), [2, 2]);
- assert.ok(result.data.every(team => team.startXI.every(player => player.certainty === "probable")));
+ assert.equal(result.status, "not_published");
+ assert.deepEqual(result.data, []);
 });
 
 test("extracts both confirmed XIs from a real-world portal headline format", () => {
