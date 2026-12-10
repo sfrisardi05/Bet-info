@@ -177,6 +177,24 @@ test("extracts a partial probable XI from a linked sports portal article", async
  assert.deepEqual(result.data, []);
 });
 
+test("copies player lists stored in a portal's JSON-LD articleBody", async () => {
+ const body = "Atlético Nacional: Franco Armani, Neider Parra, William Tesillo, Andrés Reyes, Andrés Román, Samuel Velásquez, Elías Cabrera, James Rodríguez, Andrés Sarmiento, Marlos Moreno, Alfredo Morelos. Once Caldas: Joan Parra, Juan Cuesta, Juan Castaño, Daniel Londoño, Juan Pablo Patiño, Juan Pablo Nieto, Andrés Colorado, Jader Quiñones, Jefry Zapata, Felipe Gómez, Michael Barrios.";
+ const result = await extractArticleLineups([{
+  title: "Alineaciones probables Atlético Nacional vs Once Caldas",
+  url: "https://sports.example/lineups",
+  source: "Sports Example",
+  rssDescription: "Alineaciones probables del partido."
+ }], "Atlético Nacional", "Once Caldas", async () => ({
+  ok: true,
+  text: async () => '<html><script type="application/ld+json">' + JSON.stringify({
+   "@type": "NewsArticle", headline: "Alineaciones", articleBody: body
+  }) + '</script><body>Contenido visual</body></html>'
+ }));
+ assert.equal(result.status, "probable_from_portal");
+ assert.match(result.raw.home, /^Franco Armani, Neider Parra/);
+ assert.match(result.raw.away, /Felipe Gómez, Michael Barrios$/);
+});
+
 test("copies Spanish portal comma-separated probable XIs without renaming players", () => {
  const text = "Así formaría Atlético Nacional: Franco Armani; Neider Parra; William Tesillo; Andrés Reyes; Andrés Román; Samuel Velásquez; Elías Cabrera; James Rodríguez; Andrés Sarmiento; Marlos Moreno; Alfredo Morelos. DT: Lucas González.\\nAsí formaría Once Caldas: Joan Parra; Juan Cuesta; Juan F. Castaño; Daniel Londoño; Juan Pablo Patiño; Juan Pablo Nieto; Andrés Colorado; Jader Quiñones; Jefry Zapata; Felipe Gómez y Michael Barrios. DT: Carlos Valencia.";
  const result = extractRawCommaLineups(text, "Atlético Nacional", "Once Caldas");
