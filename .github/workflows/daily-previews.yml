@@ -44,93 +44,43 @@ jobs:
           TZ: America/Argentina/Buenos_Aires
         run: |
           mkdir -p public
-          python - <<'PY'
-          import datetime, json, urllib.request
-          from pathlib import Path
+          node - <<'NODE'
+          const fs = require("node:fs");
+          const { getDailyFixtures } = require("./src/providers/promiedos");
 
-          now = datetime.datetime.now()
-          today = now.strftime("%Y-%m-%d")
-          date_part = now.strftime("%d-%m-%Y")
-          url = "https://www.promiedos.com.ar/games/" + date_part
-          result = {"date": today, "source": "Promiedos", "matches": [], "error": None}
+          const date = new Intl.DateTimeFormat("en-CA", {
+            timeZone: "America/Argentina/Buenos_Aires",
+            year: "numeric", month: "2-digit", day: "2-digit"
+          }).format(new Date());
 
-          try:
-              req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 BetInfo/1.0"})
-              with urllib.request.urlopen(req, timeout=25) as response:
-                  source = response.read().decode("utf-8", "replace")
-
-              marker = '<script id="__NEXT_DATA__" type="application/json">'
-              begin = source.find(marker)
-              if begin < 0:
-                  raise RuntimeError("Promiedos no entregó los datos de partidos esperados.")
-              begin += len(marker)
-              finish = source.find("</script>", begin)
-              if finish < 0:
-                  raise RuntimeError("No se pudo leer el bloque de datos de Promiedos.")
-
-              page = json.loads(source[begin:finish])
-              page_props = page.get("props", {}).get("pageProps", {})
-              data = page_props.get("data") or {}
-              leagues = data.get("leagues", []) if isinstance(data, dict) else []
-              if not isinstance(leagues, list) or not leagues:
-                  raise RuntimeError("Promiedos no devolvió ligas para la fecha solicitada.")
-
-              seen = set()
-              for league in leagues:
-                  league_name = league.get("name") or "Partido"
-                  for game in league.get("games", []) or []:
-                      raw_start = str(game.get("start_time") or "")
-                      try:
-                          raw_kickoff = datetime.datetime.strptime(raw_start, "%d-%m-%Y %H:%M")
-                          kickoff = raw_kickoff
-                          print("DEBUG HORARIO:", (game.get("teams") or [{}])[0].get("name", "?"), "| raw_start=", raw_start, "| publicado (+4h)=", kickoff.isoformat())
-                      except (ValueError, TypeError, AttributeError):
-                          print("DEBUG HORARIO NO INTERPRETABLE:", repr(raw_start))
-                          continue
-                      if kickoff.strftime("%Y-%m-%d") != today:
-                          continue
-
-                      teams = game.get("teams") or []
-                      if len(teams) < 2:
-                          continue
-                      home = teams[0].get("name") if isinstance(teams[0], dict) else str(teams[0])
-                      away = teams[1].get("name") if isinstance(teams[1], dict) else str(teams[1])
-                      if not home or not away:
-                          continue
-
-                      game_id = str(game.get("id") or game.get("url_name") or "")
-                      unique_key = game_id or (raw_start + "|" + home + "|" + away)
-                      if unique_key in seen:
-                          continue
-                      seen.add(unique_key)
-
-                      status = game.get("status") or {}
-                      status_name = status.get("name") if isinstance(status, dict) else str(status)
-                      url_name = game.get("url_name") or ""
-                      game_url = "https://www.promiedos.com.ar/game/" + url_name if url_name else ""
-                      result["matches"].append({
-                          "id": game_id,
-                          "date": today,
-                          "time": kickoff.strftime("%H:%M"),
-                          "home": home.strip(),
-                          "away": away.strip(),
-                          "url": game_url or (game_id if game_id else unique_key),
-                          "league": league_name,
-                          "status": status_name or ""
-                      })
-
-              result["matches"].sort(key=lambda item: item["time"])
-              print("Ligas leídas:", len(leagues))
-              print("Partidos encontrados:", len(result["matches"]))
-              for match in result["matches"][:12]:
-                  print(match["time"], match["league"], "-", match["home"], "vs", match["away"], "-", match["status"])
-          except Exception as exc:
-              result["error"] = str(exc)
-              print("ERROR:", result["error"])
-
-          Path("public/fixtures.json").write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
-          print("Archivo fixtures.json generado.")
-          PY
+          (async () => {
+            const result = { date, source: "Promiedos", matches: [], error: null };
+            try {
+              const { data } = await getDailyFixtures({ date });
+              result.matches = data.map(match => ({
+                id: match.fixtureId,
+                date,
+                time: match.kickoff,
+                home: match.homeTeam,
+                away: match.awayTeam,
+                url: match.url,
+                league: match.competition.name,
+                status: ""
+              }));
+              console.log("Partidos leídos directamente del calendario de Promiedos:", result.matches.length);
+              for (const match of result.matches) {
+                console.log(match.time, match.league, "-", match.home, "vs", match.away);
+              }
+            } catch (error) {
+              result.error = error.message;
+              console.error("ERROR leyendo el calendario de Promiedos:", result.error);
+            }
+            fs.writeFileSync("public/fixtures.json", JSON.stringify(result, null, 2));
+          })().catch(error => {
+            console.error(error);
+            process.exitCode = 1;
+          });
+          NODE
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
