@@ -202,7 +202,7 @@ function extractRawCommaLineups(text, home, away) {
       const prefix = line.slice(0, at).trim();
       if (prefix && !/así formaría|posible alineación|probable alineación|alineación probable/i.test(prefix)) continue;
       let rest = line.slice(at + team.length).trim();
-      rest = rest.replace(/^(?:starting xi|starting lineup|starting line-up|alineación probable|alineación|formación probable|formación|titulares)\s*:\s*/i, "");
+      rest = rest.replace(/^(?:starting xi|starting lineup|starting line-up|alineación probable|alineación|formación probable|formación|titulares)\s*/i, "");
       if (!rest.startsWith(":")) continue;
       rest = rest.slice(1).trim();
       rest = rest.replace(/\s*(?:;\s*)?(?:D\.?T\.?|Entrenador|Director técnico)\s*:.*/i, "");
