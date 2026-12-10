@@ -230,7 +230,7 @@ async function extractArticleLineups(articles, home, away, fetchImpl = fetch) {
     const isMatchPage = homeKey && awayKey && content.includes(homeKey) && content.includes(awayKey);
     const mentionsLineup = /formaci[oó]n|alineaci[oó]n|titulares|once inicial|starting xi|starting lineup|line[ -]?up|team news|probable xi/i.test((item.title || '') + ' ' + (item.rssDescription || ''));
     return isMatchPage || mentionsLineup;
-  }).slice(0, 8);
+  }).slice(0, 12);
   for (const article of candidates) {
     let articleText = plain(article.rssDescription || '');
     try {
@@ -269,7 +269,7 @@ async function buildMatchPreview({ date, competition, homeTeam, awayTeam, url, f
   const absences = extractAbsences(text);
   let articles = [];
   try {
-    const result = await searchNews(competition, homeTeam, awayTeam, { limit: 8 });
+    const result = await searchNews(competition, homeTeam, awayTeam, { limit: 16 });
     articles = result.items || [];
   } catch { /* Search results are supporting evidence only. */ }
   if (lineup.status === "not_published") {
