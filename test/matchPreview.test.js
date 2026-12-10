@@ -177,6 +177,23 @@ test("extracts a partial probable XI from a linked sports portal article", async
  assert.deepEqual(result.data, []);
 });
 
+test("copies Spanish portal comma-separated probable XIs without renaming players", () => {
+ const text = "Así formaría Atlético Nacional: Franco Armani; Neider Parra; William Tesillo; Andrés Reyes; Andrés Román; Samuel Velásquez; Elías Cabrera; James Rodríguez; Andrés Sarmiento; Marlos Moreno; Alfredo Morelos. DT: Lucas González.\\nAsí formaría Once Caldas: Joan Parra; Juan Cuesta; Juan F. Castaño; Daniel Londoño; Juan Pablo Patiño; Juan Pablo Nieto; Andrés Colorado; Jader Quiñones; Jefry Zapata; Felipe Gómez y Michael Barrios. DT: Carlos Valencia.";
+ const result = extractRawCommaLineups(text, "Atlético Nacional", "Once Caldas");
+ assert.equal(result.status, "probable_from_portal");
+ assert.match(result.raw.home, /^Franco Armani, Neider Parra/);
+ assert.match(result.raw.away, /Felipe Gómez y Michael Barrios$/);
+ assert.doesNotMatch(result.raw.home, /Lucas González/);
+});
+
+test("copies probable lineup from a plain team colon article format", () => {
+ const text = "Independiente Santa Fe: Asprilla; Helibelton Palacios; Moreno; Olivera; Luis Palacios; Fernández; Jhojan Torres; Daniel Torres; Rodríguez; Fagúndez; Bustos. D.T.: Pablo Repetto.\\nIndependiente Medellín: Chaux; Jhan Mena; Simarra; Varela; Esneyder Mena; Martínez; Perlaza; Quintero; Córdoba; Medina; Martegani. D.T.: Luis Perea.";
+ const result = extractRawCommaLineups(text, "Independiente Santa Fe", "Independiente Medellín");
+ assert.ok(result.raw.home.includes("Asprilla"));
+ assert.ok(result.raw.away.includes("Martegani"));
+ assert.doesNotMatch(result.raw.away, /Luis Perea/);
+});
+
 test("extracts both confirmed XIs from a real-world portal headline format", () => {
  const article = `Arsenal Starting XI: David Raya, Ezri Konsa, Gabriel, Piero Hincapie, Jurrien Timber, Martin Odegaard, Declan Rice, Myles Lewis-Skelly, Noni Madueke, Christos Tzolis, Viktor Gyokeres
 Real Madrid Starting XI: Thibaut Courtois, Federico Valverde, Ibrahima Konate, Dean Huijsen, Marc Cucurella, Aurelien Tchouameni, Eduardo Camavinga, Arda Guler, Jude Bellingham, Yan Diomande, Kylian Mbappe
