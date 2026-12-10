@@ -191,6 +191,15 @@ function extractAbsences(text) {
   return items;
 }
 function extractRawCommaLineups(text, home, away) {
+  // Preserve the portal's own player order and names. Accept common Spanish
+  // article formats: "Así formaría Equipo: ...", "Equipo: ..." and labelled XI.
+  const source = String(text || "");
+  const cleanList = value => value
+    .replace(/\\s*(?:;\\s*)?(?:D\\.?T\\.?|Entrenador|Director técnico)\\s*:.*/i, "")
+    .replace(/[.。]$/, "").trim()
+    .replace(/\\s*;\\s*/g, ", ");
+  const find = team => {
+    const escaped = team.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\function extractRawCommaLineups(text, home, away) {
   // Copy the portal's comma-separated text; never split or rename players.
   const source = String(text || "");
   const find = team => {
@@ -204,6 +213,25 @@ function extractRawCommaLineups(text, home, away) {
       const rest = source.slice(from);
       const value = rest.split(String.fromCharCode(10))[0].trim().replace(/[.。]$/, "");
       if (value.length > 10) return value;
+    }
+    return "";
+  };
+  const homeXI = find(home), awayXI = find(away);
+  if (!homeXI && !awayXI) return null;
+  return {
+    status: /confirmed|official|confirmad[oa]|oficial/i.test(source) ? "confirmed_from_portal" : "probable_from_portal",
+    source: "Portal deportivo",
+    raw: { home: homeXI, away: awayXI }
+  };
+}");
+    const patterns = [
+      new RegExp("(?:Así formaría|Así sería la alineación de|Posible alineación de)\\\\s+" + escaped + "\\\\s*:\\\\s*([^\\\\n\\\\r]+)", "i"),
+      new RegExp("(?:^|\\\\n)\\\\s*" + escaped + "\\\\s*:\\\\s*([^\\\\n\\\\r]+)", "im"),
+      new RegExp("(?:^|\\\\n)\\\\s*" + escaped + "\\\\s+(?:Starting XI|Starting lineup|Starting line-up|Alineación probable|Alineación|Formación probable|Formación|Titulares)\\\\s*:\\\\s*([^\\\\n\\\\r]+)", "im")
+    ];
+    for (const pattern of patterns) {
+      const match = source.match(pattern);
+      if (match && cleanList(match[1]).length > 10) return cleanList(match[1]);
     }
     return "";
   };
